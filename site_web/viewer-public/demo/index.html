@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Immo360 Viewer — Démo</title>
+  <meta name="robots" content="noindex,nofollow" />
+  <style>
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0b1020;color:#e9eefc;}
+    .top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:rgba(11,16,32,.72);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08);z-index:5}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em}
+    .brand img{width:26px;height:26px;object-fit:contain;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
+    .hint{font-size:12px;color:rgba(233,238,252,.72);font-weight:600}
+    #pano{position:fixed;inset:0;}
+    .fallback{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:22px;text-align:center}
+    .box{max-width:720px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:18px}
+    .box h1{margin:0 0 8px;font-size:18px}
+    .box p{margin:0;color:rgba(233,238,252,.78);line-height:1.55}
+    .box code{background:rgba(255,255,255,.08);padding:2px 6px;border-radius:8px}
+  </style>
+  <link rel="preconnect" href="https://unpkg.com" />
+  <link rel="stylesheet" href="https://unpkg.com/pannellum@2.5.6/build/pannellum.css" />
+</head>
+<body>
+  <div id="pano"></div>
+
+  <div class="top">
+    <div class="brand">
+      <img src="../../site-vitrine/assets/logo.png" alt="Immo360" onerror="this.style.display='none'" />
+      <span>Immo360 Viewer — Démo</span>
+    </div>
+    <div class="hint">non indexé • accès par lien</div>
+  </div>
+
+  <div class="fallback" id="fallback">
+    <div class="box">
+      <h1>Démo non prête</h1>
+      <p>
+        Place une image 360° équirectangulaire (ratio 2:1) dans ce dossier, puis recharge.
+        (Tu peux définir son nom dans <code>tour.json</code>.)
+      </p>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/pannellum@2.5.6/build/pannellum.js"></script>
+  <script>
+    async function main(){
+      try{
+        const res = await fetch('./tour.json', { cache: 'no-store' });
+        if(!res.ok) throw new Error('tour.json introuvable');
+        const tour = await res.json();
+        const image = tour?.scenes?.[0]?.panorama || 'interieur-360.jpg';
+
+        // On tente de charger l'image pour afficher un message propre si absente.
+        await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error('Image pano manquante'));
+          img.src = image;
+        });
+
+        pannellum.viewer('pano', {
+          type: 'equirectangular',
+          panorama: image,
+          autoLoad: true,
+          showControls: true,
+          hfov: 70
+        });
+      }catch(e){
+        document.getElementById('fallback').style.display = 'flex';
+      }
+    }
+    main();
+  </script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Immo360 Viewer</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      #pano { width: 100%; height: 100%; background: #000; }
+      #overlay {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        padding: 8px 10px;
+        color: white;
+        background: rgba(0,0,0,0.55);
+        font: 14px/1.3 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        border-radius: 6px;
+      }
+      #overlay a { color: #fff; }
+      #overlay select { margin-left: 8px; }
+    </style>
+    <script src="https://unpkg.com/marzipano@0.10.2/dist/marzipano.js"></script>
+  </head>
+  <body>
+    <div id="pano"></div>
+    <div id="overlay">
+      <span id="title">Chargement…</span>
+      <select id="sceneSelect" style="display:none"></select>
+    </div>
+
+    <script>
+      async function loadTour() {
+        const res = await fetch('./tour.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('Impossible de charger tour.json');
+        return await res.json();
+      }
+
+      function createViewer() {
+        const viewerElement = document.getElementById('pano');
+        return new Marzipano.Viewer(viewerElement);
+      }
+
+      function createScene(viewer, sceneDef) {
+        const source = Marzipano.ImageUrlSource.fromString(sceneDef.panoramaUrl);
+        const geometry = new Marzipano.EquirectGeometry([{ width: 4096 }]);
+        const limiter = Marzipano.util.compose(
+          Marzipano.RectilinearView.limit.traditional(1024, Math.PI / 2)
+        );
+        const view = new Marzipano.RectilinearView({ yaw: 0, pitch: 0, fov: Math.PI / 2 }, limiter);
+        const scene = viewer.createScene({ source, geometry, view });
+        return scene;
+      }
+
+      (async () => {
+        const titleEl = document.getElementById('title');
+        const selectEl = document.getElementById('sceneSelect');
+
+        const tour = await loadTour();
+        const scenes = Array.isArray(tour.scenes) ? tour.scenes : [];
+        if (scenes.length === 0) {
+          titleEl.textContent = 'Aucune scène dans tour.json';
+          return;
+        }
+
+        const viewer = createViewer();
+        const sceneMap = new Map();
+
+        for (const s of scenes) {
+          sceneMap.set(s.id, { def: s, scene: createScene(viewer, s) });
+        }
+
+        function switchTo(id) {
+          const entry = sceneMap.get(id);
+          if (!entry) return;
+          titleEl.textContent = entry.def.title || entry.def.id;
+          entry.scene.switchTo();
+          selectEl.value = id;
+        }
+
+        if (scenes.length > 1) {
+          selectEl.style.display = 'inline-block';
+          selectEl.innerHTML = '';
+          for (const s of scenes) {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = s.title || s.id;
+            selectEl.appendChild(opt);
+          }
+          selectEl.addEventListener('change', (e) => switchTo(e.target.value));
+        }
+
+        switchTo(scenes[0].id);
+      })().catch((err) => {
+        document.getElementById('title').textContent = 'Erreur: ' + err.message;
+      });
+    </script>
+  </body>
+</html>

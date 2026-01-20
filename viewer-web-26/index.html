@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Visio Immo 360 Viewer (local)</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      #pano { width: 100%; height: 100%; background: #000; }
+
+      #overlay {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        z-index: 10;
+        padding: 8px 10px;
+        color: white;
+        background: rgba(0,0,0,0.55);
+        font: 14px/1.3 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        border-radius: 6px;
+      }
+      #overlay select { margin-left: 8px; }
+      #openPanoFolder {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        z-index: 10;
+        padding: 8px 10px;
+        color: white;
+        background: rgba(0,0,0,0.55);
+        font: 13px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      #fovToggle {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        z-index: 10;
+        padding: 8px 10px;
+        color: white;
+        background: rgba(0,0,0,0.55);
+        font: 13px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      #fovPanel {
+        position: absolute;
+        left: 12px;
+        bottom: 54px;
+        z-index: 10;
+        padding: 10px;
+        color: white;
+        background: rgba(0,0,0,0.55);
+        font: 13px/1.2 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        border-radius: 6px;
+        display: none;
+        width: 220px;
+      }
+
+      #fovPanel input[type="range"] {
+        width: 100%;
+      }
+
+      #pitchPanel {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255,255,255,0.18);
+      }
+    </style>
+    <script src="https://unpkg.com/marzipano@0.10.2/dist/marzipano.js"></script>
+  </head>
+  <body>
+    <div id="pano"></div>
+    <div id="overlay">
+      <img src="logo.png" alt="Logo Visio Immo 360" style="height: 40px; margin-right: 10px;">
+      <span id="title">Chargement…</span>
+      <select id="sceneSelect" style="display:none"></select>
+    </div>
+    <button id="openPanoFolder" type="button">Ouvrir dossier pano</button>
+    <button id="fovToggle" type="button">FOV</button>
+    <div id="fovPanel">
+      <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+        <span>Champ de vision</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button id="fovMinus" type="button" style="padding:4px 8px; border:0; border-radius:6px; background:rgba(0,0,0,0.8); color:white; cursor:pointer;">−</button>
+          <span id="fovValue" style="min-width:44px; text-align:right;">—</span>
+          <button id="fovPlus" type="button" style="padding:4px 8px; border:0; border-radius:6px; background:rgba(0,0,0,0.8); color:white; cursor:pointer;">+</button>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; gap:8px; align-items:center; margin-top:6px; opacity:0.95;">
+        <span>Zoom</span>
+        <span id="zoomValue" style="min-width:60px; text-align:right;">—</span>
+      </div>
+      <input id="fovRange" type="range" min="20" max="170" step="1" value="120" />
+      <div style="margin-top:6px; opacity:0.9; font-size:12px;">
+        Astuce: clic sur +/− (Shift = pas rapide)
+      </div>
+
+      <div id="pitchPanel">
+        <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+          <span>Inclinaison</span>
+          <span id="pitchValue" style="min-width:60px; text-align:right;">—</span>
+        </div>
+        <input id="pitchRange" type="range" min="-30" max="30" step="0.5" value="0" />
+        <div style="margin-top:6px; opacity:0.9; font-size:12px;">
+          Repère: 0° = horizon “centré” (à ajuster)
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Réglages "viewer immo" (FOV VIRTUEL post-capture, pas le FOV de prise de vue).
+      // Objectif: rendu confortable (moins de déformations) + moins d'artefacts haut/bas.
+      const PRESETS = {
+        // Preset "pro": proche des viewers immo (confort, déformations contenues)
+        pro: {
+          defaultFovDeg: 45,
+          minFovDeg: 40,
+          maxFovDeg: 70,
+          maxPitchDeg: 45,
+        },
+        // Preset "ultra": plus strict (encore moins d'artefacts) mais moins "explorable"
+        ultra: {
+          defaultFovDeg: 50,
+          minFovDeg: 40,
+          maxFovDeg: 70,
+          maxPitchDeg: 35,
+        },
+      };
+
+      const STORAGE_PRESET_KEY = 'visioimmo360.viewer.preset';
+      let ACTIVE_PRESET_NAME = 'pro';
+      let ACTIVE_PRESET = PRESETS[ACTIVE_PRESET_NAME];
+
+      // Inclinaison (pitch) en degrés: permet de “rattraper” une pano un peu inclinée.
+      let ACTIVE_PITCH_DEG = -3.7;
+
+      function degToRad(deg) { return deg * Math.PI / 180; }
+      function radToDeg(rad) { return rad * 180 / Math.PI; }
+      function clamp(n, a, b) { return Math.min(Math.max(n, a), b); }
+
+      function applyPreset(name) {
+        const next = PRESETS[name] ? name : 'pro';
+        ACTIVE_PRESET_NAME = next;
+        ACTIVE_PRESET = PRESETS[next];
+        try { localStorage.setItem(STORAGE_PRESET_KEY, next); } catch (_) {}
+      }
+
+      function readUrlPreset() {
+        try {
+          const url = new URL(window.location.href);
+          const raw = (url.searchParams.get('preset') || '').trim().toLowerCase();
+          return raw || null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function setUrlPreset(name) {
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('preset', name);
+          history.replaceState(null, '', url.toString());
+        } catch (_) {}
+      }
+
+      function installViewConstraints(view) {
+        if (!view || view.__visioimmo360ConstraintsInstalled) return;
+        view.__visioimmo360ConstraintsInstalled = true;
+
+        const tick = () => {
+          try {
+            const minFov = degToRad(ACTIVE_PRESET.minFovDeg);
+            const maxFov = degToRad(ACTIVE_PRESET.maxFovDeg);
+            const maxPitch = degToRad(ACTIVE_PRESET.maxPitchDeg);
+            const p = (typeof view.parameters === 'function') ? view.parameters() : null;
+            if (p && typeof view.setParameters === 'function') {
+              const nextPitch = clamp(p.pitch, -maxPitch, +maxPitch);
+              const nextFov = clamp(p.fov, minFov, maxFov);
+              if (nextPitch !== p.pitch || nextFov !== p.fov) {
+                view.setParameters({ yaw: p.yaw, pitch: nextPitch, fov: nextFov });
+              }
+            }
+          } catch (_) {}
+          requestAnimationFrame(tick);
+        };
+
+        requestAnimationFrame(tick);
+      }
+
+      async function loadTour() {
+        const res = await fetch('./tour.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('Impossible de charger tour.json');
+        return await res.json();
+      }
+
+      function createViewer() {
+        const viewerElement = document.getElementById('pano');
+        return new Marzipano.Viewer(viewerElement);
+      }
+
+      function getImageSize(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+          img.onerror = () => reject(new Error('Impossible de charger l\'image pano: ' + url));
+          img.src = url;
+        });
+      }
+
+      async function createScene(viewer, sceneDef, initialFovDeg) {
+        const dims = await getImageSize(sceneDef.panoramaUrl);
+        const source = Marzipano.ImageUrlSource.fromString(sceneDef.panoramaUrl);
+        // IMPORTANT: si la largeur ne correspond pas à la vraie image, Marzipano peut
+        // afficher la pano "ramassée" (écrasée). On se base donc sur la largeur réelle.
+        const geometry = new Marzipano.EquirectGeometry([{ width: dims.width }]);
+        const fallbackDeg = ACTIVE_PRESET.defaultFovDeg;
+        const fovDeg = Number.isFinite(initialFovDeg) ? initialFovDeg : fallbackDeg;
+        const view = new Marzipano.RectilinearView({
+          yaw: 0,
+          pitch: 0,
+          fov: degToRad(clamp(fovDeg, ACTIVE_PRESET.minFovDeg, ACTIVE_PRESET.maxFovDeg))
+        });
+        installViewConstraints(view);
+        return viewer.createScene({ source, geometry, view });
+      }
+
+      (async () => {
+        const titleEl = document.getElementById('title');
+        const selectEl = document.getElementById('sceneSelect');
+        const openBtn = document.getElementById('openPanoFolder');
+        const fovToggle = document.getElementById('fovToggle');
+        const fovPanel = document.getElementById('fovPanel');
+        const fovRange = document.getElementById('fovRange');
+        const fovValue = document.getElementById('fovValue');
+        const zoomValue = document.getElementById('zoomValue');
+        const fovMinus = document.getElementById('fovMinus');
+        const fovPlus = document.getElementById('fovPlus');
+        const pitchRange = document.getElementById('pitchRange');
+        const pitchValue = document.getElementById('pitchValue');
+
+        // Choix preset: URL ?preset=... > localStorage > défaut.
+        const urlPreset = readUrlPreset();
+        const savedPreset = (() => { try { return localStorage.getItem(STORAGE_PRESET_KEY); } catch (_) { return null; } })();
+        applyPreset(urlPreset || savedPreset || 'pro');
+        setUrlPreset(ACTIVE_PRESET_NAME);
+
+        // Applique les bornes du preset au slider FOV.
+        fovRange.min = String(ACTIVE_PRESET.minFovDeg);
+        fovRange.max = String(ACTIVE_PRESET.maxFovDeg);
+        fovRange.step = '1';
+        fovRange.value = String(ACTIVE_PRESET.defaultFovDeg);
+
+        // Init UI inclinaison.
+        pitchRange.value = String(ACTIVE_PITCH_DEG);
+        pitchValue.textContent = ACTIVE_PITCH_DEG.toFixed(1) + '°';
+
+        // Paramètres locaux (smoke) : ouvre le dossier pano via le backend.
+        const panoFolderPath = 'C:/Users/icc34/Projet/Immo360/storage/projects/smoke/rooms/room1/pano';
+        openBtn.addEventListener('click', async () => {
+          try {
+            const res = await fetch('http://127.0.0.1:8000/projects/smoke/rooms/room1/open-pano-folder', {
+              method: 'POST'
+            });
+            if (!res.ok) throw new Error('Backend indisponible');
+          } catch (e) {
+            // Fallback: copie le chemin pour coller dans l'explorateur.
+            try { await navigator.clipboard.writeText(panoFolderPath); } catch (_) {}
+            titleEl.textContent = 'Chemin pano copié (collez dans l’explorateur): ' + panoFolderPath;
+          }
+        });
+
+        const tour = await loadTour();
+        const scenes = Array.isArray(tour.scenes) ? tour.scenes : [];
+        if (scenes.length === 0) {
+          titleEl.textContent = 'Aucune scène dans tour.json';
+          return;
+        }
+
+        const viewer = createViewer();
+        const sceneMap = new Map();
+
+        let ACTIVE_VIEW = null;
+
+        function getPitchFromView(view) {
+          try {
+            const p = view.parameters && view.parameters();
+            if (p && typeof p.pitch === 'number') return p.pitch;
+          } catch (_) {}
+          return null;
+        }
+
+        function setPitchOnView(view, pitchRad) {
+          try {
+            if (typeof view.setParameters === 'function') {
+              const p = (typeof view.parameters === 'function') ? view.parameters() : null;
+              const yaw = p && typeof p.yaw === 'number' ? p.yaw : 0;
+              const fov = p && typeof p.fov === 'number' ? p.fov : degToRad(ACTIVE_PRESET.defaultFovDeg);
+              view.setParameters({ yaw, pitch: pitchRad, fov });
+              return;
+            }
+          } catch (_) {}
+        }
+
+        function getFovFromView(view) {
+          try {
+            const p = view.parameters && view.parameters();
+            if (p && typeof p.fov === 'number') return p.fov;
+          } catch (_) {}
+          try {
+            if (typeof view.fov === 'function') return view.fov();
+          } catch (_) {}
+          return null;
+        }
+
+        function setFovOnView(view, fovRad) {
+          try {
+            if (typeof view.setFov === 'function') {
+              view.setFov(fovRad);
+              return;
+            }
+          } catch (_) {}
+
+          try {
+            if (typeof view.setParameters === 'function') {
+              const p = (typeof view.parameters === 'function') ? view.parameters() : null;
+              const yaw = p && typeof p.yaw === 'number' ? p.yaw : 0;
+              const pitch = p && typeof p.pitch === 'number' ? p.pitch : 0;
+              view.setParameters({ yaw, pitch, fov: fovRad });
+              return;
+            }
+          } catch (_) {}
+        }
+
+        function setUrlFov(deg) {
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('fov', String(Math.round(deg)));
+            history.replaceState(null, '', url.toString());
+          } catch (_) {}
+        }
+
+        function readUrlFov() {
+          try {
+            const url = new URL(window.location.href);
+            const raw = url.searchParams.get('fov');
+            if (raw == null) return null;
+            const n = Number(raw);
+            return Number.isFinite(n) ? n : null;
+          } catch (_) {
+            return null;
+          }
+        }
+
+        function applyFovDegToActiveScene(deg) {
+          const clamped = clamp(deg, Number(fovRange.min), Number(fovRange.max));
+          fovRange.value = String(Math.round(clamped));
+          localStorage.setItem(STORAGE_KEY, String(Math.round(clamped)));
+          setUrlFov(clamped);
+
+          const currentId = selectEl.style.display === 'none' ? scenes[0].id : selectEl.value;
+          const entry = sceneMap.get(currentId);
+          if (!entry) return;
+          const view = entry.scene.view();
+          setFovOnView(view, degToRad(clamped));
+          updateFovUi(view);
+        }
+
+        function updateFovUi(view) {
+          const f = getFovFromView(view);
+          if (typeof f === 'number') {
+            const deg = Math.round(radToDeg(f));
+            fovValue.textContent = deg + '°';
+            fovRange.value = String(deg);
+
+            // Repère zoom/dézoom: 1.00 = FOV par défaut du preset.
+            // Pour une vue rectilinéaire, le facteur est proportionnel à tan(fov/2).
+            const f0 = degToRad(ACTIVE_PRESET.defaultFovDeg);
+            const z = Math.tan(f0 / 2) / Math.tan(f / 2);
+            if (zoomValue) {
+              zoomValue.textContent = Number.isFinite(z) ? ('x' + z.toFixed(2)) : '—';
+            }
+          }
+        }
+
+        let isPitchDragging = false;
+        pitchRange.addEventListener('pointerdown', () => { isPitchDragging = true; });
+        window.addEventListener('pointerup', () => { isPitchDragging = false; });
+
+        function updatePitchUi(view) {
+          if (!view) return;
+          const pr = getPitchFromView(view);
+          if (typeof pr !== 'number') return;
+          const deg = radToDeg(pr);
+          pitchValue.textContent = deg.toFixed(1) + '°';
+          if (!isPitchDragging) {
+            pitchRange.value = String(clamp(deg, Number(pitchRange.min), Number(pitchRange.max)));
+          }
+        }
+
+        const STORAGE_KEY = 'visioimmo360.viewer.fov.deg';
+        // Source de vérité au chargement:
+        // 1) URL ?fov=...
+        // 2) localStorage
+        const urlFov = readUrlFov();
+        if (Number.isFinite(urlFov)) {
+          fovRange.value = String(Math.round(clamp(urlFov, Number(fovRange.min), Number(fovRange.max))));
+        } else {
+          const saved = Number(localStorage.getItem(STORAGE_KEY) || '');
+          if (Number.isFinite(saved)) {
+            fovRange.value = String(Math.round(clamp(saved, Number(fovRange.min), Number(fovRange.max))));
+          }
+        }
+
+        const initialFovDeg = Number(fovRange.value);
+        for (const s of scenes) {
+          const scene = await createScene(viewer, s, initialFovDeg);
+          sceneMap.set(s.id, { def: s, scene });
+        }
+
+        function switchTo(id) {
+          const entry = sceneMap.get(id);
+          if (!entry) return;
+          titleEl.textContent = entry.def.title || entry.def.id;
+          entry.scene.switchTo();
+          selectEl.value = id;
+
+          // Applique le FOV utilisateur à la scène active
+          const view = entry.scene.view();
+          ACTIVE_VIEW = view;
+          installViewConstraints(view);
+          const deg = Number(fovRange.value);
+          if (Number.isFinite(deg)) {
+            const clamped = clamp(deg, Number(fovRange.min), Number(fovRange.max));
+            setFovOnView(view, degToRad(clamped));
+            setUrlFov(clamped);
+          }
+
+          // Applique l'inclinaison (pitch) choisie.
+          setPitchOnView(view, degToRad(clamp(ACTIVE_PITCH_DEG, Number(pitchRange.min), Number(pitchRange.max))));
+
+          updateFovUi(view);
+          updatePitchUi(view);
+        }
+
+        fovToggle.addEventListener('click', () => {
+          fovPanel.style.display = (fovPanel.style.display === 'none' || !fovPanel.style.display) ? 'block' : 'none';
+        });
+
+        fovRange.addEventListener('input', () => {
+          const deg = Number(fovRange.value);
+          if (!Number.isFinite(deg)) return;
+          applyFovDegToActiveScene(deg);
+        });
+
+        pitchRange.addEventListener('input', () => {
+          const deg = Number(pitchRange.value);
+          if (!Number.isFinite(deg)) return;
+          ACTIVE_PITCH_DEG = deg;
+          pitchValue.textContent = deg.toFixed(1) + '°';
+          if (ACTIVE_VIEW) {
+            setPitchOnView(ACTIVE_VIEW, degToRad(clamp(deg, Number(pitchRange.min), Number(pitchRange.max))));
+          }
+        });
+
+        function stepFov(delta, ev) {
+          const fast = ev && ev.shiftKey;
+          const step = fast ? 5 : 1;
+          const current = Number(fovRange.value);
+          applyFovDegToActiveScene((Number.isFinite(current) ? current : 120) + delta * step);
+        }
+
+        fovMinus.addEventListener('click', (e) => stepFov(-1, e));
+        fovPlus.addEventListener('click', (e) => stepFov(+1, e));
+
+        if (scenes.length > 1) {
+          selectEl.style.display = 'inline-block';
+          selectEl.innerHTML = '';
+          for (const s of scenes) {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = s.title || s.id;
+            selectEl.appendChild(opt);
+          }
+          selectEl.addEventListener('change', (e) => switchTo(e.target.value));
+        }
+
+        switchTo(scenes[0].id);
+
+        // Repère d'inclinaison: met à jour la valeur affichée pendant la navigation.
+        const pitchTick = () => {
+          try { updatePitchUi(ACTIVE_VIEW); } catch (_) {}
+          requestAnimationFrame(pitchTick);
+        };
+        requestAnimationFrame(pitchTick);
+      })().catch((err) => {
+        document.getElementById('title').textContent = 'Erreur: ' + err.message;
+      });
+    </script>
+  </body>
+</html>

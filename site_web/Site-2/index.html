@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NanoApp Visio 360 — Visites immersives 360°</title>
+
+  <meta name="description" content="NanoApp Visio 360 : visites immersives 360° pour l’immobilier. Rendu naturel, partage par lien, pipeline professionnel.">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body id="top">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="container header__inner">
+
+      <a class="logo" href="#top">
+        <img src="./assets/logo.png" alt="NanoApp Visio 360">
+      </a>
+
+      <nav class="nav">
+        <a href="#solution">Solution</a>
+        <a href="#demo">Démo</a>
+        <a href="#features">Avantages</a>
+        <a href="#contact" class="btn btn--ghost btn--sm">Contact</a>
+      </nav>
+
+      <button class="nav__burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobileNav">
+        <span></span><span></span><span></span>
+      </button>
+
+    </div>
+
+    <div class="mobileNav" id="mobileNav" aria-hidden="true">
+      <a href="#solution">Solution</a>
+      <a href="#demo">Démo</a>
+      <a href="#features">Avantages</a>
+      <a href="#contact">Contact</a>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container">
+
+      <span class="pill">Visites 360° premium • Immobilier</span>
+
+      <h1>
+        Visites immersives 360°<br>
+        <span class="accent">naturelles</span> et simples à partager
+      </h1>
+
+      <p class="hero__subtitle">
+        NanoApp Visio 360 transforme une pièce en visite fluide et crédible :
+        rendu propre, horizon stable, couture robuste — et surtout un lien facile à envoyer.
+      </p>
+
+      <div class="hero__cta">
+        <a href="#demo" class="btn btn--primary">Voir la démo</a>
+        <a href="#contact" class="btn btn--ghost">Demander un accès</a>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- PROBLEME -->
+  <section class="section section--light" id="problem">
+    <div class="container">
+      <h2>Le problème</h2>
+
+      <div class="grid3">
+        <div class="card">
+          <h3>Murs écrasés</h3>
+          <p>Un grand angle mal maîtrisé donne une impression faussée des volumes.</p>
+        </div>
+
+        <div class="card">
+          <h3>Coutures visibles</h3>
+          <p>Stitch fragile quand l’overlap est faible ou l’exposition instable.</p>
+        </div>
+
+        <div class="card">
+          <h3>Partage compliqué</h3>
+          <p>Fichiers lourds, ZIP, contraintes techniques pour le client final.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOLUTION -->
+  <section class="section" id="solution">
+    <div class="container">
+      <h2>La solution NanoApp Visio 360</h2>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>Capture guidée</h3>
+          <p>Angles cohérents, overlap maîtrisé, stabilisation entre chaque prise.</p>
+        </div>
+
+        <div class="card">
+          <h3>Stitching professionnel</h3>
+          <p>Pipeline robuste, sortie pano 2:1 prête pour le viewer.</p>
+        </div>
+
+        <div class="card">
+          <h3>Viewer fluide</h3>
+          <p>Affichage web performant, compatible mobile et tablette.</p>
+        </div>
+
+        <div class="card">
+          <h3>Lien sécurisé</h3>
+          <p>Une URL unique, non indexée, facile à envoyer au client.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEMO -->
+  <section class="section section--light" id="demo">
+    <div class="container">
+      <h2>Démo</h2>
+
+      <div class="demo">
+        <p>
+          Exemple de visite hébergée :
+          <code>https://viewer.immo360.fr/demo/</code>
+        </p>
+
+        <a class="btn btn--primary" href="https://viewer.immo360.fr/demo/" target="_blank" rel="noopener noreferrer">
+          Ouvrir la démo
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="section" id="features">
+    <div class="container">
+      <h2>Pourquoi ça marche</h2>
+
+      <div class="grid3">
+        <div class="card">
+          <h3>Déterministe</h3>
+          <p>Pipeline clair, logs et diagnostics exploitables.</p>
+        </div>
+
+        <div class="card">
+          <h3>Mobile-first</h3>
+          <p>Capture guidée et consultation fluide sur smartphone.</p>
+        </div>
+
+        <div class="card">
+          <h3>Confort visuel</h3>
+          <p>FOV maîtrisé, rendu naturel, sans déformations.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="section section--light" id="contact">
+    <div class="container">
+      <h2>Contact</h2>
+
+      <form class="contact" action="#" method="post">
+        <label class="sr-only" for="contactName">Nom</label>
+        <input id="contactName" name="name" type="text" placeholder="Nom" autocomplete="name">
+
+        <label class="sr-only" for="contactEmail">Email</label>
+        <input id="contactEmail" name="email" type="email" placeholder="Email" autocomplete="email">
+
+        <label class="sr-only" for="contactMessage">Votre message</label>
+        <textarea id="contactMessage" name="message" placeholder="Votre message" rows="5"></textarea>
+
+        <button class="btn btn--primary" type="submit">
+          Envoyer (maquette)
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <span>© NanoApp Visio 360</span>
+      <span>Visites 360° premium pour l’immobilier</span>
+    </div>
+  </footer>
+
+  <script>
+    // Mobile nav
+    const burger = document.getElementById('burger');
+    const mobileNav = document.getElementById('mobileNav');
+
+    function setMobileNav(open) {
+      mobileNav.classList.toggle('isOpen', open);
+      mobileNav.setAttribute('aria-hidden', String(!open));
+      burger.setAttribute('aria-expanded', String(open));
+      burger.classList.toggle('isOpen', open);
+    }
+
+    burger?.addEventListener('click', () => {
+      const open = !mobileNav.classList.contains('isOpen');
+      setMobileNav(open);
+    });
+
+    document.querySelectorAll('#mobileNav a').forEach(a => {
+      a.addEventListener('click', () => setMobileNav(false));
+    });
+  </script>
+
+</body>
+</html>

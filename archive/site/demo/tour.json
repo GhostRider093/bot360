@@ -1,0 +1,9 @@
+{
+  "scenes": [
+    {
+      "id": "room1",
+      "title": "Démo — Bureau pano_8192 (stitch)",
+      "panoramaUrl": "/storage/projects/bureau/rooms/bureau/pano/pano_8192.jpg"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+
+# --- Virtual env / secrets ---
+.venv/
+.venv*/
+backend/.venv/
+backend/.venv*/
+.env
+.env.*
+
+# --- Node / front builds ---
+node_modules/
+dist/
+build/
+
+# --- OS / IDE ---
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# --- Project: generated / heavy data ---
+data/
+storage/
+tmp/
+
+# Viewer export can contain big binaries; keep docs/code, drop cubemap images by default
+viewer_export/cubemap/
+
+# --- Binary assets (keep repo lightweight) ---
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.zip
+*.tif
+*.tiff
+
+# Common generated cubemap/pano folders
+**/cubemap*/

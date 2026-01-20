@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Immo360 — Annexe (fonctionnement)</title>
+  <meta name="description" content="Annexe technique Immo360 : fonctionnement, architecture, API, scripts, viewers, storage, troubleshooting." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      color-scheme: light;
+      --bg: #ffffff;
+      --ink: #0b1220;
+      --muted: #5b667a;
+      --line: rgba(15, 23, 42, 0.10);
+      --card: rgba(255, 255, 255, 0.84);
+      --shadow: 0 10px 30px rgba(2, 6, 23, 0.08);
+
+      /* Blanc + bleu roi */
+      --royal: #1d4ed8;
+      --royal-700: #1e40af;
+      --royal-50: #eff6ff;
+      --royal-100: #dbeafe;
+
+      --radius: 16px;
+      --max: 1180px;
+    }
+
+    *{ box-sizing: border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 700px at 15% -10%, var(--royal-100), transparent 60%),
+        radial-gradient(1000px 600px at 95% 0%, rgba(29,78,216,0.14), transparent 55%),
+        linear-gradient(180deg, #ffffff 0%, #ffffff 55%, #fafcff 100%);
+    }
+
+    a{ color: var(--royal-700); text-decoration: none; }
+    a:hover{ text-decoration: underline; }
+
+    .wrap{ max-width: var(--max); margin: 0 auto; padding: 26px 18px 42px; }
+
+    /* Header */
+    .topbar{
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      background: rgba(255,255,255,0.72);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar__inner{
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 12px 18px;
+      display:flex;
+      align-items:center;
+      gap: 12px;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      min-width: 240px;
+    }
+    .logo{
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background:
+        radial-gradient(10px 10px at 30% 30%, rgba(255,255,255,0.95), rgba(255,255,255,0) 60%),
+        linear-gradient(135deg, var(--royal) 0%, var(--royal-700) 100%);
+      box-shadow: 0 10px 24px rgba(29,78,216,0.25);
+      border: 1px solid rgba(29,78,216,0.22);
+    }
+    .brand__title{
+      display:flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+    .brand__name{ font-weight: 800; letter-spacing: -0.02em; }
+    .brand__desc{ font-size: 12.5px; color: var(--muted); font-weight: 500; }
+
+    /* Tabs */
+    .tabs{
+      display:flex;
+      gap: 6px;
+      flex: 1;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .tab{
+      appearance: none;
+      border: 1px solid rgba(29,78,216,0.18);
+      background: rgba(239,246,255,0.58);
+      color: var(--royal-700);
+      padding: 9px 10px;
+      border-radius: 999px;
+      font-weight: 650;
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+    }
+    .tab:hover{ transform: translateY(-1px); background: rgba(239,246,255,0.9); }
+    .tab[aria-selected="true"]{
+      background: linear-gradient(135deg, var(--royal) 0%, var(--royal-700) 100%);
+      color: #fff;
+      border-color: rgba(29,78,216,0.65);
+      box-shadow: 0 12px 26px rgba(29,78,216,0.22);
+    }
+
+    /* Hero */
+    .hero{
+      margin-top: 22px;
+      display:grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .card{
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+
+    .hero__main{ padding: 22px 22px 18px; }
+    .hero__pill{
+      display:inline-flex;
+      align-items:center;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(29,78,216,0.18);
+      background: rgba(239,246,255,0.62);
+      color: var(--royal-700);
+      font-weight: 650;
+      font-size: 13px;
+    }
+    .dot{ width: 8px; height: 8px; border-radius: 999px; background: var(--royal); box-shadow: 0 0 0 4px rgba(29,78,216,0.12); }
+
+    h1{ margin: 14px 0 8px; font-size: 28px; letter-spacing: -0.03em; }
+    .lead{ margin:0; color: var(--muted); line-height: 1.6; }
+
+    .hero__grid{ margin-top: 14px; display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .kpi{ padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,0.82); }
+    .kpi__v{ font-weight: 800; letter-spacing: -0.02em; }
+    .kpi__l{ font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+    .hero__side{ padding: 18px; }
+    .side__title{ font-weight: 800; letter-spacing: -0.02em; }
+    .side__list{ margin: 10px 0 0; padding: 0; list-style: none; display:grid; gap: 10px; }
+    .side__item{ padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,0.82); }
+    .side__item b{ color: var(--royal-700); }
+    .small{ font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+    /* Panels */
+    .panel{ display:none; margin-top: 14px; }
+    .panel[data-open="true"]{ display:block; }
+
+    .section{ padding: 18px; }
+    .section h2{ margin: 0 0 10px; letter-spacing: -0.02em; font-size: 18px; }
+    .section p{ margin: 0 0 12px; color: var(--muted); line-height: 1.65; }
+
+    .grid2{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .callout{
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(29,78,216,0.20);
+      background: linear-gradient(180deg, rgba(239,246,255,0.88), rgba(255,255,255,0.76));
+    }
+    .callout h3{ margin:0 0 6px; font-size: 14px; letter-spacing:-0.01em; }
+    .callout p{ margin:0; }
+
+    pre{
+      margin: 0;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #0b1220;
+      color: #e8eefc;
+      overflow:auto;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    code{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+
+    .table{
+      width:100%;
+      border-collapse: collapse;
+      overflow:hidden;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.86);
+    }
+    .table th, .table td{
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align:left;
+      font-size: 13px;
+      vertical-align: top;
+    }
+    .table th{ color: var(--royal-700); font-weight: 800; background: rgba(239,246,255,0.55); }
+    .table tr:last-child td{ border-bottom:0; }
+
+    .pillrow{ display:flex; flex-wrap:wrap; gap: 8px; }
+    .pill{
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--royal-700);
+      background: rgba(239,246,255,0.72);
+      border: 1px solid rgba(29,78,216,0.18);
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+
+    .footer{ margin-top: 16px; color: var(--muted); font-size: 12.5px; text-align:center; }
+
+    @media (max-width: 980px){
+      .hero{ grid-template-columns: 1fr; }
+      .brand{ min-width: 0; }
+      .tabs{ justify-content: flex-start; }
+      .hero__grid{ grid-template-columns: 1fr; }
+      .grid2{ grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      *{ scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand" aria-label="Immo360 Annexe">
+        <div class="logo" aria-hidden="true"></div>
+        <div class="brand__title">
+          <div class="brand__name">Immo360 — Annexe</div>
+          <div class="brand__desc">Fonctionnement de l’application (V1 + Cubemap V2)</div>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab" role="tab" aria-selected="true" aria-controls="panel-overview" id="tab-overview" data-tab="overview">Vue d’ensemble</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-docs" id="tab-docs" data-tab="docs">Docs</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-arch" id="tab-arch" data-tab="arch">Architecture</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-api" id="tab-api" data-tab="api">API</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-storage" id="tab-storage" data-tab="storage">Storage</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-scripts" id="tab-scripts" data-tab="scripts">Scripts</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-viewers" id="tab-viewers" data-tab="viewers">Viewers</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-troubleshoot" id="tab-troubleshoot" data-tab="troubleshoot">Dépannage</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="card hero__main">
+        <div class="hero__pill"><span class="dot" aria-hidden="true"></span>Référence technique interne — alignée sur MD + code actuel</div>
+        <h1>Comment Immo360 fonctionne (sans mélanger les "sites")</h1>
+        <p class="lead">
+          Cette annexe décrit le pipeline réel aujourd’hui : stockage, backend FastAPI, stitching Hugin, viewers (Marzipano V1 + Cubemap V2),
+          et scripts PowerShell utilisés pour automatiser les tests.
+        </p>
+
+        <div class="hero__grid" aria-label="Indicateurs">
+          <div class="kpi">
+            <div class="kpi__v">V1</div>
+            <div class="kpi__l">Équirect 2:1 + Marzipano + tour.json</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi__v">Hugin CLI</div>
+            <div class="kpi__l">pto_gen → cpfind → autooptimiser → nona → enblend</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi__v">V2</div>
+            <div class="kpi__l">Cubemap (px/nx/py/ny/pz/nz) + Three.js</div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card hero__side">
+        <div class="side__title">Raccourcis (local)</div>
+        <ul class="side__list">
+          <li class="side__item">
+            <div><b>Backend</b> : http://127.0.0.1:8000/health</div>
+            <div class="small">Le backend sert les panos et exporte un ZIP viewer.</div>
+          </li>
+          <li class="side__item">
+            <div><b>Viewer V1</b> (Marzipano) : via serveur static repo (ex: http.server)</div>
+            <div class="small">Charge un tour.json et une URL pano (backend ou fichier).</div>
+          </li>
+          <li class="side__item">
+            <div><b>Cubemap V2</b> : faces dans <code>viewer-web-cube-v2/cubemap/</code></div>
+            <div class="small">Comparaison “confort visuel” (HFOV/VFOV maîtrisé).</div>
+          </li>
+          <li class="side__item">
+            <div><b>Docs</b> : tout est ici (liens)</div>
+            <div class="small"><a href="#docs">Ouvrir l’onglet Docs</a> (journaux, specs, référentiel, scripts).</div>
+          </li>
+        </ul>
+        <div class="small" style="margin-top: 10px;">
+          Note : ce document est volontairement "annexe" (à côté). Il ne remplace pas un site vitrine.
+        </div>
+      </aside>
+    </section>
+
+    <!-- PANELS -->
+    <section class="panel card" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" data-open="true">
+      <div class="section">
+        <h2>Vue d’ensemble</h2>
+        <p>
+          Le produit Immo360 V1 vise une chaîne simple et robuste : capture guidée mobile → upload → stitching → viewer → export.
+          L’objectif principal est le <b>rendu immobilier naturel</b> (éviter l’effet “murs écrasés”) et un partage simple.
+        </p>
+
+        <div class="grid2">
+          <div class="callout">
+            <h3>Pourquoi 2 viewers (et pas 15 copies)</h3>
+            <p>
+              En pratique, on veut 2 <b>familles</b> :
+              <b>V1 équirect (Marzipano)</b> et <b>V2 cubemap (Three.js)</b>.
+              Les variantes ("-26", copies locales) doivent rester des outils de test, pas des produits.
+            </p>
+          </div>
+          <div class="callout">
+            <h3>Le point dur #1</h3>
+            <p>
+              La majorité des problèmes visibles côté rendu vient du couple <b>FOV / projection</b> + qualité de capture (overlap, verrouillage expo/WB),
+              plus que d’un manque de “3D”.
+            </p>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <h2 style="margin-top:16px">Pipeline réel (résumé)</h2>
+          <pre><code>Mobile (à venir) → upload images → /stitch → pano_8192.jpg + pano_4096.jpg
+                                ↘ logs/stitch.log
+Viewer V1 (Marzipano) lit tour.json + pano URL
+Viewer V2 (Cubemap) convertit pano 2:1 → 6 faces + viewer three.js
+Export : /projects/{project}/export.zip (viewer autonome + tour.json + panos)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel card" id="panel-docs" role="tabpanel" aria-labelledby="tab-docs" data-open="false">
+      <div class="section">
+        <h2>Docs (sources) — tout par liens</h2>
+        <p>
+          Objectif : ne pas "perdre" l’info au milieu d’une page. Donc ici : <b>liste exhaustive</b> + <b>raccourcis</b> + <b>mini-synthèse</b>.
+          Les documents restent les sources de vérité.
+        </p>
+
+        <div class="grid2">
+          <div class="callout">
+            <h3>Référentiel officiel (terrain)</h3>
+            <p>
+              Standard de capture non négociable : rotation pure, équirect 2:1, 8192×4096 (ou 4096×2048), locks expo/WB, hauteur ~1.4–1.6m.
+              Source : <a href="../REFERENTIEL_IMMO360_V1.md">REFERENTIEL_IMMO360_V1.md</a>.
+            </p>
+          </div>
+          <div class="callout">
+            <h3>Règle de lecture</h3>
+            <p>
+              Les journaux <b>MD/</b> documentent les choix, les échecs/réussites et les méthodes reproductibles.
+              Les specs (capture + cubemap) sont dans <b>MD/IMMO360-specifications…</b>.
+            </p>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <h2 style="margin-top:16px">Raccourcis viewers (local)</h2>
+          <table class="table" aria-label="Raccourcis viewers">
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Chemin</th>
+                <th>But</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Viewer V1 (Marzipano)</b></td>
+                <td><a href="../viewer-web/">viewer-web/</a></td>
+                <td>Équirect 2:1 + <code>tour.json</code> (livraison V1 simple)</td>
+              </tr>
+              <tr>
+                <td><b>Viewer V1 (test)</b></td>
+                <td><a href="../viewer-web-26/">viewer-web-26/</a></td>
+                <td>Variante de test (historiquement utilisée pour des comparaisons)</td>
+              </tr>
+              <tr>
+                <td><b>Viewer V2 (Cubemap)</b></td>
+                <td><a href="../viewer-web-cube-v2/">viewer-web-cube-v2/</a></td>
+                <td>6 faces px/nx/py/ny/pz/nz + confort visuel</td>
+              </tr>
+              <tr>
+                <td><b>Mini-site démo</b></td>
+                <td><a href="../site/">site/</a></td>
+                <td>Pages de démo (pano/tour/cube-v2)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:12px">
+          <h2 style="margin-top:16px">Documents racine (instructions)</h2>
+          <table class="table" aria-label="Docs racine">
+            <thead>
+              <tr>
+                <th>Document</th>
+                <th>Contenu</th>
+                <th>Lien</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>README</b></td>
+                <td>Setup backend, Hugin/PATH, Docker, smoke tests, export ZIP</td>
+                <td><a href="../README.md">README.md</a></td>
+              </tr>
+              <tr>
+                <td><b>Référentiel</b></td>
+                <td>Protocole officiel de capture (terrain) + modulations par type de pièce</td>
+                <td><a href="../REFERENTIEL_IMMO360_V1.md">REFERENTIEL_IMMO360_V1.md</a></td>
+              </tr>
+              <tr>
+                <td><b>Sauvegarde</b></td>
+                <td>Commande Robocopy vers NAS</td>
+                <td><a href="../sauvegarde.md">sauvegarde.md</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:12px">
+          <h2 style="margin-top:16px">Journal (échecs / réussites)</h2>
+          <table class="table" aria-label="Journal MD">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Réussites / validé</th>
+                <th>Échecs / risques / reste à faire</th>
+                <th>Lien</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>2026-01-03</b></td>
+                <td>Architecture V1 clarifiée, contrats JSON, pipeline Hugin + fallback, ENHANCED cadré</td>
+                <td>Risque: cpfind “no matches” (capture/overlap), dépendance Hugin/PATH, heuristique fragile</td>
+                <td><a href="../MD/2026-01-03.md">MD/2026-01-03.md</a></td>
+              </tr>
+              <tr>
+                <td><b>2026-01-04</b></td>
+                <td>Monorepo + backend exécutable, export ZIP, smoke tests, workaround Docker</td>
+                <td>Blocage: Python 3.14 wheels, Hugin manquant/PATH, images synthétiques parfois limitées</td>
+                <td><a href="../MD/2026-01-04.md">MD/2026-01-04.md</a></td>
+              </tr>
+              <tr>
+                <td><b>2026-01-04 (suite)</b></td>
+                <td>Hugin installé (winget), scripts & samples prêts, test_backend.ps1</td>
+                <td>À faire: redémarrage PC (PATH) ou ajout PATH session PowerShell</td>
+                <td><a href="../MD/2026-01-04-suite.md">MD/2026-01-04-suite.md</a></td>
+              </tr>
+              <tr>
+                <td><b>2026-01-05</b></td>
+                <td>Stitch validé 8192×4096 (2:1), enblend corrigé, cubemap V2 méthode reproductible (quad preset + pad2:1)</td>
+                <td>Dominante rouge à comprendre/atténuer, calibration pitch temporaire, couture cubemap à surveiller</td>
+                <td><a href="../MD/2026-01-05.md">MD/2026-01-05.md</a></td>
+              </tr>
+              <tr>
+                <td><b>2026-01-06</b></td>
+                <td>Cubemap V2 stable (edge padding), mini-site de démo récapitulé</td>
+                <td>Problèmes: couture (décalage vertical léger), dominante rouge encore présente</td>
+                <td><a href="../MD/2026-01-06.md">MD/2026-01-06.md</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:12px">
+          <h2 style="margin-top:16px">Specs & docs techniques (référence)</h2>
+          <table class="table" aria-label="Specs">
+            <thead>
+              <tr>
+                <th>Doc</th>
+                <th>But</th>
+                <th>Lien</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Spécifications capture + tête + formules</b></td>
+                <td>FOV, overlap, profils PRO/SAFE/FAST, state machine, ESP32, etc.</td>
+                <td><a href="../MD/IMMO360-specifications-photo-pano-360-v1.md">MD/IMMO360-specifications-photo-pano-360-v1.md</a></td>
+              </tr>
+              <tr>
+                <td><b>Pipeline (stub / renvoi)</b></td>
+                <td>Renvoie vers la spécification consolidée</td>
+                <td><a href="../MD/IMMO360-pipeline-panorama-360-premium-v1.md">MD/IMMO360-pipeline-panorama-360-premium-v1.md</a></td>
+              </tr>
+              <tr>
+                <td><b>Infrastructure OVH (méthode)</b></td>
+                <td>Nginx + Docker + HTTPS + checklist (document maître)</td>
+                <td><a href="../MD/NanoApp_OVH_Infrastructure_Master.md">MD/NanoApp_OVH_Infrastructure_Master.md</a></td>
+              </tr>
+              <tr>
+                <td><b>Samples</b></td>
+                <td>Images de test synthétiques (room1) pour smoke test backend</td>
+                <td><a href="../docs/samples/">docs/samples/</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:12px" class="callout">
+          <h3>Note sur les doublons (site_web/)</h3>
+          <p>
+            Il existe des copies de certains MD sous <code>site_web/</code> (usage vitrine/lecture web). Ici on référence prioritairement <code>MD/</code>.
+            Si tu veux, je peux aussi ajouter un tableau “miroirs” vers <code>site_web/</code> (sans modifier le site vitrine).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel card" id="panel-arch" role="tabpanel" aria-labelledby="tab-arch" data-open="false">
+      <div class="section">
+        <h2>Architecture</h2>
+        <p>
+          Réalité du repo : backend FastAPI + scripts + viewers + stockage local. Le backend est la source de vérité pour la production des panos.
+        </p>
+
+        <table class="table" aria-label="Composants">
+          <thead>
+            <tr>
+              <th>Composant</th>
+              <th>Rôle</th>
+              <th>Points importants</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>backend/</b></td>
+              <td>API + stitching Hugin + export ZIP</td>
+              <td>Hugin doit être dans le PATH. CORS ouvert pour usage local.</td>
+            </tr>
+            <tr>
+              <td><b>storage/</b></td>
+              <td>Stockage projets/pièces</td>
+              <td>Surcouche possible via env <code>IMMO360_STORAGE</code>.</td>
+            </tr>
+            <tr>
+              <td><b>viewer-web/</b></td>
+              <td>Viewer V1 (Marzipano)</td>
+              <td>Charge tour.json, calcule la géométrie via <code>naturalWidth</code>.</td>
+            </tr>
+            <tr>
+              <td><b>viewer-web-cube-v2/</b></td>
+              <td>Viewer V2 (cubemap)</td>
+              <td>Three.js + CubeTexture; faces px/nx/py/ny/pz/nz.</td>
+            </tr>
+            <tr>
+              <td><b>scripts/</b></td>
+              <td>Automatisation PowerShell</td>
+              <td>Smoke tests, génération cubemap, publication mini-site.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="margin-top:12px" class="pillrow" aria-label="Principes">
+          <span class="pill">Rotation pure (pas de translation)</span>
+          <span class="pill">Pano finale en équirect 2:1</span>
+          <span class="pill">FOV “confort” côté viewer</span>
+          <span class="pill">Logs systématiques (stitch.log)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel card" id="panel-api" role="tabpanel" aria-labelledby="tab-api" data-open="false">
+      <div class="section">
+        <h2>API (backend FastAPI)</h2>
+        <p>
+          L’API actuelle est minimaliste et orientée pipeline. Elle accepte des uploads, lance le stitching, sert les panos, et exporte un ZIP viewer.
+        </p>
+
+        <table class="table" aria-label="Endpoints">
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Méthode</th>
+              <th>But</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/health</code></td>
+              <td>GET</td>
+              <td>Healthcheck</td>
+              <td>Retourne <code>{"status":"ok"}</code></td>
+            </tr>
+            <tr>
+              <td><code>/projects/{project}/rooms/{room}/upload</code></td>
+              <td>POST</td>
+              <td>Upload images</td>
+              <td>Form flags: <code>enhanced</code>, <code>preprocess</code>, <code>normalize_srgb</code></td>
+            </tr>
+            <tr>
+              <td><code>/projects/{project}/rooms/{room}/stitch</code></td>
+              <td>POST</td>
+              <td>Stitch pano</td>
+              <td>Sorties : pano_8192 + pano_4096, status OK/FAILED_NO_MATCHES/ERROR</td>
+            </tr>
+            <tr>
+              <td><code>/projects/{project}/rooms/{room}/pano/{size}</code></td>
+              <td>GET</td>
+              <td>Servir pano</td>
+              <td><code>size</code> = 4096 ou 8192</td>
+            </tr>
+            <tr>
+              <td><code>/projects/{project}/export.zip</code></td>
+              <td>GET</td>
+              <td>Exporter viewer + panos</td>
+              <td>Construit tour.json (scènes = rooms ayant pano_4096)</td>
+            </tr>
+            <tr>
+              <td><code>/projects/{project}/rooms/{room}/open-pano-folder</code></td>
+              <td>POST</td>
+              <td>Ouvrir dossier pano</td>
+              <td>Outil local confort (Windows: explorer.exe)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="margin-top:12px" class="grid2">
+          <div class="callout">
+            <h3>Stitching (Hugin CLI)</h3>
+            <p>
+              Pipeline : <b>pto_gen → cpfind → autooptimiser → nona → enblend</b>.
+              Le backend neutralise certains paramètres photométriques pour limiter les casts.
+            </p>
+          </div>
+          <div class="callout">
+            <h3>Angles connus (option)</h3>
+            <p>
+              Si une room contient un <code>session.json</code> (ordre + yaw + hfov), le backend peut injecter les angles dans le .pto.
+              Objectif : stitching plus déterministe.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel card" id="panel-storage" role="tabpanel" aria-labelledby="tab-storage" data-open="false">
+      <div class="section">
+        <h2>Storage (conventions)</h2>
+        <p>
+          Le stockage local suit une convention stable par projet / room.
+          Le backend lit <code>IMMO360_STORAGE</code> si présent, sinon utilise <code>./storage</code>.
+        </p>
+
+        <pre><code>storage/
+  projects/
+    &lt;projectId&gt;/
+      rooms/
+        &lt;roomId&gt;/
+          input/        # images uploadées
+          work/         # fichiers intermédiaires (pto, tif, pre_srgb, ...)
+          pano/         # sorties pano_4096.jpg / pano_8192.jpg (+ variantes)
+          logs/         # stitch.log
+          upload.json   # méta du dernier upload
+          session.json  # option: ordre + yaw + hfov + options</code></pre>
+
+        <div style="margin-top:12px" class="grid2">
+          <div class="callout">
+            <h3>Pourquoi l’équirect 2:1 est obligatoire</h3>
+            <p>
+              Le viewer V1 (Marzipano EquirectGeometry) attend une pano 2:1. Le backend force un canvas 2:1 avant resize 8192×4096 / 4096×2048.
+            </p>
+          </div>
+          <div class="callout">
+            <h3>Astuce qualité</h3>
+            <p>
+              Les problèmes “murs écrasés” sont souvent un effet de FOV trop large + placement proche des murs. Le rendu se corrige beaucoup côté viewer.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel card" id="panel-scripts" role="tabpanel" aria-labelledby="tab-scripts" data-open="false">
+      <div class="section">
+        <h2>Scripts (PowerShell / outils)</h2>
+        <p>
+          Les scripts servent à tester, automatiser, et générer des sorties reproductibles (notamment cubemap V2).
+        </p>
+
+        <table class="table" aria-label="Scripts">
+          <thead>
+            <tr>
+              <th>Script</th>
+              <th>But</th>
+              <th>Sorties / remarque</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>test_backend.ps1</code></td>
+              <td>Smoke test complet (backend + upload + stitch)</td>
+              <td>Vérifie Hugin dans PATH + génère pano + logs</td>
+            </tr>
+            <tr>
+              <td><code>compare_panos.ps1</code></td>
+              <td>Comparer 2 runs (ex: 14 vs 26 photos)</td>
+              <td>Crée pano_4096_14 / pano_4096_26…</td>
+            </tr>
+            <tr>
+              <td><code>run_room_dt_cube.ps1</code></td>
+              <td>Générer cubemap RAW/DT + activer dans viewer V2</td>
+              <td>Met à jour <code>viewer-web-cube-v2/cubemap</code></td>
+            </tr>
+            <tr>
+              <td><code>scripts/make_cubemap_v2.ps1</code></td>
+              <td>Pipeline cubemap reproductible (crop preset + pad 2:1)</td>
+              <td>Sorties px/nx/py/ny/pz/nz</td>
+            </tr>
+            <tr>
+              <td><code>scripts/publish_site.ps1</code></td>
+              <td>Publie un mini-site démo (dossier site/)</td>
+              <td>Copie pano + cubemap + tour.json démo</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="margin-top:12px">
+          <h2 style="margin-top:16px">Exemples (local)</h2>
+          <pre><code># Lancer le backend
+cd backend
+.venv\Scripts\uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+# Smoke test (upload + stitch)
+cd backend
+.venv\Scripts\python scripts\smoke_test_backend.py http://127.0.0.1:8000
+
+# Servir le repo en statique (pour les viewers)
+cd ..
+python -m http.server 8080</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel card" id="panel-viewers" role="tabpanel" aria-labelledby="tab-viewers" data-open="false">
+      <div class="section">
+        <h2>Viewers (V1 et V2)</h2>
+        <p>
+          Le repo contient 2 approches complémentaires :
+          <b>V1</b> (équirect + Marzipano) et <b>V2</b> (cubemap + Three.js).
+          Elles servent des objectifs différents.
+        </p>
+
+        <table class="table" aria-label="Inventaire viewers">
+          <thead>
+            <tr>
+              <th>Dossier</th>
+              <th>Famille</th>
+              <th>Entrée</th>
+              <th>Caractéristiques</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>viewer-web/</b></td>
+              <td>V1</td>
+              <td><a href="../viewer-web/">index.html</a></td>
+              <td>Marzipano, équirect 2:1, <code>tour.json</code>, scènes (stitches) + switch auto</td>
+            </tr>
+            <tr>
+              <td><b>viewer-web-26/</b></td>
+              <td>V1 (test)</td>
+              <td><a href="../viewer-web-26/">index.html</a></td>
+              <td>Variante/outil de comparaison (historiquement utilisé pour pointer une pano précise)</td>
+            </tr>
+            <tr>
+              <td><b>viewer-web-cube-v2/</b></td>
+              <td>V2</td>
+              <td><a href="../viewer-web-cube-v2/">index.html</a></td>
+              <td>Three.js, cubemap 6 faces, HFOV/VFOV “confort”, limites verticales</td>
+            </tr>
+            <tr>
+              <td><b>site/</b></td>
+              <td>Démo</td>
+              <td><a href="../site/">index.html</a></td>
+              <td>Mini-site interne de démo (pano/tour/cube-v2), sert d’agrégateur</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="grid2">
+          <div class="callout">
+            <h3>Viewer V1 — Marzipano (équirect)</h3>
+            <p>
+              Rendu simple, compatible, parfait pour la livraison V1.
+              Lit <code>tour.json</code> + une URL d’image pano.
+              La géométrie utilise <code>naturalWidth</code> pour éviter l’image “ramassée”.
+            </p>
+          </div>
+          <div class="callout">
+            <h3>Viewer V2 — Cubemap (Three.js)</h3>
+            <p>
+              Objectif : confort visuel (HFOV piloté, limites verticales), et comparaison de rendu.
+              Attend 6 faces dans <code>cubemap/</code> : px/nx/py/ny/pz/nz.
+            </p>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <h2 style="margin-top:16px">Règle anti-problème structurel</h2>
+          <p>
+            À retenir pour rester propre : <b>1 dossier source = 1 viewer</b>.
+            Les répertoires de test (ex: variantes “-26”) ne doivent pas devenir des produits.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel card" id="panel-troubleshoot" role="tabpanel" aria-labelledby="tab-troubleshoot" data-open="false">
+      <div class="section">
+        <h2>Dépannage (les vrais blocages)</h2>
+        <p>
+          Les erreurs les plus fréquentes viennent du PATH Hugin, de la capture (pas assez d’overlap), ou d’un viewer qui pointe vers la mauvaise source.
+        </p>
+
+        <table class="table" aria-label="Troubleshooting">
+          <thead>
+            <tr>
+              <th>Symptôme</th>
+              <th>Cause probable</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>status = FAILED_NO_MATCHES</td>
+              <td>Pas de control points (overlap faible, translation, scène vide, flou)</td>
+              <td>Recapture : plus d’overlap, locks AE/WB, stabilisation, motifs/texture</td>
+            </tr>
+            <tr>
+              <td>status = ERROR + log “Command failed”</td>
+              <td>Hugin CLI introuvable (pto_gen/cpfind/nona/enblend)</td>
+              <td>Installer Hugin + vérifier PATH, puis relancer</td>
+            </tr>
+            <tr>
+              <td>Viewer “écrasé/ramassé”</td>
+              <td>Géométrie ou dimensions non cohérentes</td>
+              <td>Vérifier que pano est bien 2:1, et que le viewer lit la largeur réelle</td>
+            </tr>
+            <tr>
+              <td>Dominante rouge</td>
+              <td>Photométrie / pipeline legacy / scène complexe</td>
+              <td>Tester neutralisation photométrique + scripts de correction (si besoin)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="margin-top:12px" class="callout">
+          <h3>Conseil de structure</h3>
+          <p>
+            Sépare toujours : <b>site vitrine</b> vs <b>annexe interne</b> vs <b>viewer</b>.
+            Cette page vit dans un dossier dédié pour éviter tout mélange.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">
+      Annexe générée pour clarifier le fonctionnement — blanc + bleu roi • Immo360 • 2026-01-09
+    </div>
+  </main>
+
+  <script>
+    (function(){
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const panels = new Map([
+        ['overview', document.getElementById('panel-overview')],
+        ['docs', document.getElementById('panel-docs')],
+        ['arch', document.getElementById('panel-arch')],
+        ['api', document.getElementById('panel-api')],
+        ['storage', document.getElementById('panel-storage')],
+        ['scripts', document.getElementById('panel-scripts')],
+        ['viewers', document.getElementById('panel-viewers')],
+        ['troubleshoot', document.getElementById('panel-troubleshoot')],
+      ]);
+
+      function setActive(key){
+        for (const t of tabs){
+          const isActive = t.dataset.tab === key;
+          t.setAttribute('aria-selected', String(isActive));
+        }
+        for (const [k, p] of panels.entries()){
+          if (!p) continue;
+          p.dataset.open = String(k === key);
+        }
+        // Hash stable
+        if (location.hash !== '#' + key) {
+          history.replaceState(null, '', '#' + key);
+        }
+      }
+
+      function getInitial(){
+        const raw = (location.hash || '').replace('#','').trim();
+        if (panels.has(raw)) return raw;
+        return 'overview';
+      }
+
+      tabs.forEach(t => {
+        t.addEventListener('click', () => setActive(t.dataset.tab));
+        t.addEventListener('keydown', (e) => {
+          const i = tabs.indexOf(t);
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+            e.preventDefault();
+            const dir = e.key === 'ArrowRight' ? 1 : -1;
+            const next = tabs[(i + dir + tabs.length) % tabs.length];
+            next.focus();
+          }
+          if (e.key === 'Enter' || e.key === ' '){
+            e.preventDefault();
+            setActive(t.dataset.tab);
+          }
+        });
+      });
+
+      window.addEventListener('hashchange', () => setActive(getInitial()));
+      setActive(getInitial());
+    })();
+  </script>
+</body>
+</html>

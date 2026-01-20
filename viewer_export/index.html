@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viewer 360° Pro - Cube Map</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            width: 100vw; 
+            height: 100vh; 
+            overflow: hidden;
+            background: #1a1a2e;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* === BARRE SUPÉRIEURE === */
+        #top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.9);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .toolbar-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .toolbar-label {
+            color: rgba(255,255,255,0.6);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        /* Boutons de taille */
+        .size-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .size-btn:hover { background: rgba(255,255,255,0.2); }
+        .size-btn.active { background: #667eea; border-color: #667eea; }
+        
+        /* Navigation */
+        .nav-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover { transform: translateY(-1px); }
+        #pano-name { color: white; font-weight: 600; min-width: 80px; text-align: center; }
+        
+        /* Rating */
+        .rating-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1);
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .rating-btn:hover { transform: scale(1.1); }
+        .rating-btn.thumbs-up { color: #2ecc71; }
+        .rating-btn.thumbs-up.selected { background: rgba(46, 204, 113, 0.3); border-color: #2ecc71; }
+        .rating-btn.thumbs-down { color: #e74c3c; }
+        .rating-btn.thumbs-down.selected { background: rgba(231, 76, 60, 0.3); border-color: #e74c3c; }
+        
+        /* Toggle button */
+        .toggle-btn {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .toggle-btn:hover { background: rgba(255,255,255,0.25); }
+        .toggle-btn.locked { background: #e74c3c; border-color: #c0392b; }
+        
+        /* Sliders inline */
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .slider-group label {
+            color: white;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        .slider-group input[type="range"] {
+            width: 80px;
+            height: 4px;
+            -webkit-appearance: none;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+        }
+        .slider-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            background: #fff;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        /* === VIEWER CENTRAL === */
+        #viewer-container {
+            flex: 1;
+            position: relative;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        canvas { 
+            display: block;
+            cursor: grab;
+        }
+        canvas:active { cursor: grabbing; }
+        
+        #info {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            color: white;
+            font-family: monospace;
+            background: rgba(0,0,0,0.6);
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+        }
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 18px;
+            text-align: center;
+        }
+        #loading .progress {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #aaa;
+        }
+        
+        /* === BARRE INFÉRIEURE === */
+        #bottom-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.9);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            gap: 20px;
+        }
+        #notes-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            max-width: 500px;
+        }
+        #notes-section label {
+            color: rgba(255,255,255,0.6);
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        #notes-textarea {
+            flex: 1;
+            height: 36px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 6px;
+            color: white;
+            padding: 8px 12px;
+            font-family: inherit;
+            font-size: 12px;
+            resize: none;
+        }
+        #notes-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        #rating-status {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        #rating-status.good { background: rgba(46, 204, 113, 0.2); color: #2ecc71; }
+        #rating-status.bad { background: rgba(231, 76, 60, 0.2); color: #e74c3c; }
+        #rating-status.neutral { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.5); }
+        
+        /* === MODE PLEIN ÉCRAN === */
+        body.fullscreen-mode #top-bar,
+        body.fullscreen-mode #bottom-bar {
+            display: none;
+        }
+        body.fullscreen-mode #viewer-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <!-- BARRE SUPÉRIEURE -->
+    <div id="top-bar">
+        <!-- Taille -->
+        <div class="toolbar-section">
+            <span class="toolbar-label">Taille</span>
+            <button class="size-btn" data-size="small" title="640×360">S</button>
+            <button class="size-btn active" data-size="medium" title="1280×720">M</button>
+            <button class="size-btn" data-size="large" title="1600×900">L</button>
+            <button class="size-btn" data-size="xlarge" title="1920×1080">XL</button>
+            <button class="size-btn" data-size="fullscreen" title="Plein écran">⛶</button>
+        </div>
+        
+        <!-- Navigation -->
+        <div class="toolbar-section">
+            <button id="prev-btn" class="nav-btn">◀ Préc</button>
+            <span id="pano-name">Pano 1 / 4</span>
+            <button id="next-btn" class="nav-btn">Suiv ▶</button>
+        </div>
+        
+        <!-- Rating -->
+        <div class="toolbar-section">
+            <button id="thumbs-down-btn" class="rating-btn thumbs-down" title="Pas OK">👎</button>
+            <button id="thumbs-up-btn" class="rating-btn thumbs-up" title="OK">👍</button>
+            <span id="rating-status" class="neutral">—</span>
+        </div>
+        
+        <!-- Export -->
+        <div class="toolbar-section">
+            <button id="export-btn" class="toggle-btn" style="background: #27ae60;">📁 Export</button>
+        </div>
+    </div>
+
+    <!-- VIEWER CENTRAL -->
+    <div id="viewer-container">
+        <canvas id="canvas"></canvas>
+        <div id="info">Initialisation...</div>
+        <div id="loading">
+            ⏳ Chargement du Cube Map...
+            <div class="progress" id="progress">0 / 6 faces</div>
+        </div>
+    </div>
+    
+    <!-- BARRE INFÉRIEURE -->
+    <div id="bottom-bar">
+        <!-- Sliders -->
+        <div class="toolbar-section">
+            <div class="slider-group">
+                <label>FOV: <span id="fov-value">75</span>°</label>
+                <input type="range" id="fov-slider" min="30" max="120" value="75">
+            </div>
+        </div>
+        
+        <div class="toolbar-section">
+            <div class="slider-group">
+                <label>Distorsion: <span id="distortion-value">0</span></label>
+                <input type="range" id="distortion-slider" min="-100" max="100" value="0">
+            </div>
+        </div>
+        
+        <div class="toolbar-section">
+            <div class="slider-group">
+                <label>Inclin: <span id="pitch-limit-value">90</span>°</label>
+                <input type="range" id="pitch-limit-slider" min="0" max="90" value="90">
+            </div>
+            <button id="lock-pitch-btn" class="toggle-btn">🔓</button>
+        </div>
+        
+        <div class="toolbar-section">
+            <div class="slider-group">
+                <label>Ratio 16:<span id="ratio-value">9</span></label>
+                <input type="range" id="ratio-slider" min="5" max="10" step="0.5" value="9">
+            </div>
+        </div>
+        
+        <!-- Notes -->
+        <div id="notes-section">
+            <label>📝 Notes:</label>
+            <textarea id="notes-textarea" placeholder="Notes..."></textarea>
+        </div>
+    </div>
+
+    <script>
+        // =============================================
+        // VIEWER 360° PRO - CUBE MAP VERSION
+        // =============================================
+        
+        const canvas = document.getElementById('canvas');
+        const info = document.getElementById('info');
+        const loading = document.getElementById('loading');
+        const progress = document.getElementById('progress');
+        const viewerContainer = document.getElementById('viewer-container');
+        
+        // =============================================
+        // GESTION DE LA TAILLE ET DU RATIO
+        // =============================================
+        
+        let currentSize = 'medium';
+        let currentRatio = 9;  // 16:9 par défaut
+        
+        // Largeurs de base pour chaque taille (on ne les utilise plus, le canvas s'adapte au container)
+        const baseWidths = {
+            small: 640,
+            medium: 1280,
+            large: 1600,
+            xlarge: 1920
+        };
+        
+        function updateViewerDimensions() {
+            if (currentSize === 'fullscreen') return;
+            
+            // Calculer la taille du canvas en fonction du ratio
+            const container = document.getElementById('viewer-container');
+            const availableWidth = container.clientWidth;
+            const availableHeight = container.clientHeight;
+            
+            // Calculer les dimensions du canvas pour respecter le ratio 16:X
+            let canvasWidth, canvasHeight;
+            const targetRatio = 16 / currentRatio;
+            
+            if (availableWidth / availableHeight > targetRatio) {
+                // Container plus large que le ratio - limiter par la hauteur
+                canvasHeight = availableHeight;
+                canvasWidth = canvasHeight * targetRatio;
+            } else {
+                // Container plus haut que le ratio - limiter par la largeur
+                canvasWidth = availableWidth;
+                canvasHeight = canvasWidth / targetRatio;
+            }
+            
+            canvas.style.width = canvasWidth + 'px';
+            canvas.style.height = canvasHeight + 'px';
+            
+            setTimeout(resize, 50);
+        }
+        
+        function setViewerSize(size) {
+            currentSize = size;
+            
+            // Mettre à jour les boutons
+            document.querySelectorAll('.size-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.size === size);
+            });
+            
+            if (size === 'fullscreen') {
+                document.body.classList.add('fullscreen-mode');
+                canvas.style.width = '100%';
+                canvas.style.height = '100%';
+            } else {
+                document.body.classList.remove('fullscreen-mode');
+                updateViewerDimensions();
+            }
+            
+            // Redimensionner le canvas
+            setTimeout(resize, 50);
+        }
+        
+        // Event listeners pour les boutons de taille
+        document.querySelectorAll('.size-btn').forEach(btn => {
+            btn.addEventListener('click', () => setViewerSize(btn.dataset.size));
+        });
+        
+        // Event listener pour le slider de ratio
+        document.getElementById('ratio-slider').addEventListener('input', (e) => {
+            currentRatio = parseFloat(e.target.value);
+            document.getElementById('ratio-value').textContent = currentRatio;
+            updateViewerDimensions();
+        });
+        
+        // Sauvegarder le ratio dans les données du panorama
+        document.getElementById('ratio-slider').addEventListener('change', () => {
+            if (typeof saveCurrentPanoData === 'function') {
+                saveCurrentPanoData();
+            }
+        });
+        
+        // Initialiser les dimensions au démarrage
+        setViewerSize('medium');
+        
+        // Raccourcis clavier
+        document.addEventListener('keydown', (e) => {
+            // Ne pas déclencher si on est dans un textarea
+            if (e.target.tagName === 'TEXTAREA') return;
+            
+            // Échap pour sortir du plein écran
+            if (e.key === 'Escape' && currentSize === 'fullscreen') {
+                setViewerSize('medium');
+            }
+            
+            // Entrée pour Suivant + Export auto
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                goToNextPano();
+            }
+            
+            // Flèche droite pour Suivant
+            if (e.key === 'ArrowRight') {
+                goToNextPano();
+            }
+            
+            // Flèche gauche pour Précédent
+            if (e.key === 'ArrowLeft') {
+                goToPrevPano();
+            }
+        });
+        
+        // Fonction pour aller au panorama suivant avec export auto
+        function goToNextPano() {
+            // Sauvegarder les données actuelles
+            if (typeof saveCurrentPanoData === 'function') {
+                saveCurrentPanoData();
+            }
+            // Exporter le JSON automatiquement
+            if (typeof exportToJSON === 'function') {
+                exportToJSON();
+            }
+            // Aller au panorama suivant
+            if (currentPanoIndex < panoramas.length - 1) {
+                currentPanoIndex++;
+                loadCurrentPano();
+            } else {
+                console.log('Dernier panorama atteint');
+            }
+            console.log('➡️ Suivant + Export JSON');
+        }
+        
+        // Fonction pour aller au panorama précédent
+        function goToPrevPano() {
+            // Sauvegarder les données actuelles
+            if (typeof saveCurrentPanoData === 'function') {
+                saveCurrentPanoData();
+            }
+            if (currentPanoIndex > 0) {
+                currentPanoIndex--;
+                loadCurrentPano();
+            } else {
+                console.log('Premier panorama atteint');
+            }
+            console.log('⬅️ Précédent');
+        }
+        
+        // Event listeners pour les boutons de navigation
+        document.getElementById('next-btn').addEventListener('click', goToNextPano);
+        document.getElementById('prev-btn').addEventListener('click', goToPrevPano);
+        
+        // =============================================
+        // SYSTÈME DE NOTATION ET NOTES
+        // =============================================
+        
+        // Stockage des évaluations par panorama
+        // Structure: { panoId: { rating, notes, fov, distortion, pitchLimit, timestamp } }
+        // Liste des panoramas
+        const panoramas = [
+            {
+                id: 'pano1',
+                faces: {
+                    right: 'cubemap/right.jpg',
+                    left: 'cubemap/left.jpg',
+                    top: 'cubemap/top.jpg',
+                    bottom: 'cubemap/bottom.jpg',
+                    front: 'cubemap/front.jpg',
+                    back: 'cubemap/back.jpg'
+                }
+            },
+            {
+                id: 'pano2',
+                faces: {
+                    right: 'cubemap2/right.jpg',
+                    left: 'cubemap2/left.jpg',
+                    top: 'cubemap2/top.jpg',
+                    bottom: 'cubemap2/bottom.jpg',
+                    front: 'cubemap2/front.jpg',
+                    back: 'cubemap2/back.jpg'
+                }
+            },
+            {
+                id: 'pano3',
+                faces: {
+                    right: 'cubemap3/right.jpg',
+                    left: 'cubemap3/left.jpg',
+                    top: 'cubemap3/top.jpg',
+                    bottom: 'cubemap3/bottom.jpg',
+                    front: 'cubemap3/front.jpg',
+                    back: 'cubemap3/back.jpg'
+                }
+            },
+            {
+                id: 'pano4',
+                faces: {
+                    right: 'cubemap4/right.jpg',
+                    left: 'cubemap4/left.jpg',
+                    top: 'cubemap4/top.jpg',
+                    bottom: 'cubemap4/bottom.jpg',
+                    front: 'cubemap4/front.jpg',
+                    back: 'cubemap4/back.jpg'
+                }
+            },
+            {
+                id: 'pano5',
+                faces: {
+                    right: 'cubemap5/right.jpg',
+                    left: 'cubemap5/left.jpg',
+                    top: 'cubemap5/top.jpg',
+                    bottom: 'cubemap5/bottom.jpg',
+                    front: 'cubemap5/front.jpg',
+                    back: 'cubemap5/back.jpg'
+                }
+            },
+            {
+                id: 'pano6',
+                faces: {
+                    right: 'cubemap6/right.jpg',
+                    left: 'cubemap6/left.jpg',
+                    top: 'cubemap6/top.jpg',
+                    bottom: 'cubemap6/bottom.jpg',
+                    front: 'cubemap6/front.jpg',
+                    back: 'cubemap6/back.jpg'
+                }
+            },
+            {
+                id: 'pano7',
+                faces: {
+                    right: 'cubemap7/right.jpg',
+                    left: 'cubemap7/left.jpg',
+                    top: 'cubemap7/top.jpg',
+                    bottom: 'cubemap7/bottom.jpg',
+                    front: 'cubemap7/front.jpg',
+                    back: 'cubemap7/back.jpg'
+                }
+            },
+            {
+                id: 'pano8',
+                faces: {
+                    right: 'cubemap8/right.jpg',
+                    left: 'cubemap8/left.jpg',
+                    top: 'cubemap8/top.jpg',
+                    bottom: 'cubemap8/bottom.jpg',
+                    front: 'cubemap8/front.jpg',
+                    back: 'cubemap8/back.jpg'
+                }
+            },
+            {
+                id: 'pano9',
+                faces: {
+                    right: 'cubemap9/right.jpg',
+                    left: 'cubemap9/left.jpg',
+                    top: 'cubemap9/top.jpg',
+                    bottom: 'cubemap9/bottom.jpg',
+                    front: 'cubemap9/front.jpg',
+                    back: 'cubemap9/back.jpg'
+                }
+            },
+            {
+                id: 'pano10',
+                faces: {
+                    right: 'cubemap10/right.jpg',
+                    left: 'cubemap10/left.jpg',
+                    top: 'cubemap10/top.jpg',
+                    bottom: 'cubemap10/bottom.jpg',
+                    front: 'cubemap10/front.jpg',
+                    back: 'cubemap10/back.jpg'
+                }
+            },
+            {
+                id: 'pano11',
+                faces: {
+                    right: 'cubemap11/right.jpg',
+                    left: 'cubemap11/left.jpg',
+                    top: 'cubemap11/top.jpg',
+                    bottom: 'cubemap11/bottom.jpg',
+                    front: 'cubemap11/front.jpg',
+                    back: 'cubemap11/back.jpg'
+                }
+            }
+        ];
+        let currentPanoIndex = 0;
+        let panoRatings = {};
+        let currentPanoId = panoramas[currentPanoIndex].id;
+
+        // Fonction pour charger le panorama courant
+        function loadCurrentPano() {
+            const pano = panoramas[currentPanoIndex];
+            currentPanoId = pano.id;
+            // Mettre à jour le nom
+            document.getElementById('pano-name').textContent = `Pano ${currentPanoIndex + 1} / ${panoramas.length}`;
+            // Recharger les faces du cubemap
+            let loadedCount = 0;
+            faceInfo.forEach((face, i) => {
+                const image = new Image();
+                image.crossOrigin = 'anonymous';
+                image.onload = () => {
+                    gl.bindTexture(gl.TEXTURE_CUBE_MAP, cubemapTexture);
+                    gl.texImage2D(face.target, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+                    loadedCount++;
+                    progress.textContent = `${loadedCount} / 6 faces`;
+                    if (loadedCount === 6) {
+                        gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
+                        gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+                        gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                        gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                        gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                        loading.style.display = 'none';
+                        info.textContent = 'CUBE MAP - Qualité maximale';
+                        requestAnimationFrame(render);
+                    }
+                };
+                image.onerror = (e) => {
+                    console.error('❌ Erreur chargement:', pano.faces[Object.keys(pano.faces)[i]], e);
+                    progress.textContent = `Erreur: ${pano.faces[Object.keys(pano.faces)[i]]}`;
+                    progress.style.color = 'red';
+                };
+                image.src = pano.faces[Object.keys(pano.faces)[i]];
+            });
+            // Mettre à jour le rating et les notes
+            updateRatingDisplay();
+        }
+        
+        // Charger les données depuis localStorage
+        function loadRatings() {
+            const saved = localStorage.getItem('pano360_ratings');
+            if (saved) {
+                panoRatings = JSON.parse(saved);
+            }
+        }
+        
+        // Sauvegarder les données dans localStorage
+        function saveRatings() {
+            localStorage.setItem('pano360_ratings', JSON.stringify(panoRatings));
+        }
+        
+        // Sauvegarder TOUS les paramètres du panorama actuel
+        function saveCurrentPanoData() {
+            if (!panoRatings[currentPanoId]) {
+                panoRatings[currentPanoId] = {};
+            }
+            
+            const data = panoRatings[currentPanoId];
+            data.panoName = currentPanoId;
+            data.fov = fov;
+            data.distortion = distortion;
+            data.pitchLimit = Math.round(pitchLimit * 180 / Math.PI);  // En degrés
+            data.pitchLocked = pitchLocked;
+            data.ratio = currentRatio;  // Ratio 16:X
+            data.notes = document.getElementById('notes-textarea').value;
+            data.timestamp = new Date().toISOString();
+            
+            saveRatings();
+            console.log('💾 Sauvegarde:', currentPanoId, data);
+        }
+        
+        // Charger les paramètres d'un panorama
+        function loadPanoData(panoId) {
+            const data = panoRatings[panoId];
+            if (data) {
+                // Restaurer FOV
+                if (data.fov !== undefined) {
+                    fov = data.fov;
+                    document.getElementById('fov-slider').value = fov;
+                    document.getElementById('fov-value').textContent = fov;
+                }
+                // Restaurer distorsion
+                if (data.distortion !== undefined) {
+                    distortion = data.distortion;
+                    document.getElementById('distortion-slider').value = distortion;
+                    document.getElementById('distortion-value').textContent = distortion;
+                }
+                // Restaurer limite inclinaison
+                if (data.pitchLimit !== undefined) {
+                    const limitDeg = data.pitchLimit;
+                    pitchLimit = limitDeg * Math.PI / 180;
+                    document.getElementById('pitch-limit-slider').value = limitDeg;
+                    document.getElementById('pitch-limit-value').textContent = limitDeg;
+                }
+                // Restaurer verrouillage
+                if (data.pitchLocked !== undefined) {
+                    pitchLocked = data.pitchLocked;
+                    updateLockButton();
+                }
+            }
+        }
+        
+        // Exporter en JSON et télécharger le fichier
+        function exportToJSON() {
+            // Sauvegarder d'abord le panorama actuel
+            saveCurrentPanoData();
+            
+            const exportData = {
+                exportDate: new Date().toISOString(),
+                totalPanoramas: Object.keys(panoRatings).length,
+                panoramas: panoRatings
+            };
+            
+            const jsonString = JSON.stringify(exportData, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'panoramas_review_' + new Date().toISOString().slice(0, 10) + '.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            console.log('📁 Export JSON téléchargé');
+        }
+        
+        // Mettre à jour l'affichage de la notation
+        function updateRatingDisplay() {
+            const data = panoRatings[currentPanoId] || { rating: null, notes: '' };
+            const thumbsUp = document.getElementById('thumbs-up-btn');
+            const thumbsDown = document.getElementById('thumbs-down-btn');
+            const status = document.getElementById('rating-status');
+            const textarea = document.getElementById('notes-textarea');
+            const panoNameSpan = document.getElementById('notes-pano-name');
+            
+            // Reset selection
+            thumbsUp.classList.remove('selected');
+            thumbsDown.classList.remove('selected');
+            
+            // Sécurité : vérifier que les éléments existent
+            if (!document.getElementById('thumbs-up-btn') || !document.getElementById('thumbs-down-btn') || !document.getElementById('rating-status') || !document.getElementById('notes-textarea') || !document.getElementById('pano-name')) {
+                return;
+            }
+            // Appliquer la sélection
+            if (data.rating === 'good') {
+                thumbsUp.classList.add('selected');
+                status.textContent = '✅ OK - Validé';
+                status.className = 'good';
+            } else if (data.rating === 'bad') {
+                thumbsDown.classList.add('selected');
+                status.textContent = '❌ Pas OK - À refaire';
+                status.className = 'bad';
+            } else {
+                status.textContent = 'Non évalué';
+                status.className = 'neutral';
+            }
+            // Charger les notes
+            textarea.value = data.notes || '';
+            panoNameSpan.textContent = currentPanoId;
+        }
+        
+        // Mettre à jour le bouton de verrouillage
+        function updateLockButton() {
+            const btn = document.getElementById('lock-pitch-btn');
+            if (pitchLocked) {
+                btn.textContent = '🔒 Bloqué';
+                btn.classList.add('locked');
+            } else {
+                btn.textContent = '🔓 Libre';
+                btn.classList.remove('locked');
+            }
+        }
+        
+        // Définir la notation
+        function setRating(rating) {
+            if (!panoRatings[currentPanoId]) {
+                panoRatings[currentPanoId] = { rating: null, notes: '' };
+            }
+            // Toggle si on clique sur la même notation
+            if (panoRatings[currentPanoId].rating === rating) {
+                panoRatings[currentPanoId].rating = null;
+            } else {
+                panoRatings[currentPanoId].rating = rating;
+            }
+            saveCurrentPanoData();  // Sauvegarder tout
+            updateRatingDisplay();
+        }
+        
+        // Sauvegarder les notes
+        function saveNotes() {
+            if (!panoRatings[currentPanoId]) {
+                panoRatings[currentPanoId] = { rating: null, notes: '' };
+            }
+            panoRatings[currentPanoId].notes = document.getElementById('notes-textarea').value;
+            saveRatings();
+        }
+        
+
+        // Initialisation après chargement du DOM
+        window.onload = function() {
+            document.getElementById('thumbs-up-btn').addEventListener('click', () => setRating('good'));
+            document.getElementById('thumbs-down-btn').addEventListener('click', () => setRating('bad'));
+            document.getElementById('notes-textarea').addEventListener('input', saveNotes);
+            document.getElementById('export-btn').addEventListener('click', exportToJSON);
+            loadRatings();
+            updateRatingDisplay();
+        };
+        
+        // =============================================
+        // ÉTAT DE LA CAMÉRA
+        // =============================================
+        
+        // État de la caméra
+        let yaw = 0;
+        let pitch = 0;
+        let fov = 75;
+        let distortion = 0;  // Correction de distorsion
+        let pitchLocked = false;  // Inclinaison bloquée
+        let pitchLimit = Math.PI / 2;  // Limite d'inclinaison (90° par défaut)
+        
+        // Interaction
+        let isDragging = false;
+        let lastX = 0, lastY = 0;
+        let velocityX = 0, velocityY = 0;
+        
+        // WebGL
+        const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+        if (!gl) {
+            alert('WebGL non supporté!');
+            throw new Error('WebGL non supporté');
+        }
+        
+        // Resize
+        function resize() {
+            const dpr = window.devicePixelRatio || 1;
+            // Utiliser la taille réelle du canvas (style) au lieu de window
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+        }
+        resize();
+        window.addEventListener('resize', () => {
+            updateViewerDimensions();
+            resize();
+        });
+
+        // =============================================
+        // SHADERS CUBE MAP
+        // =============================================
+        
+        const vertexShaderSource = `
+            attribute vec3 aPosition;
+            uniform mat4 uProjection;
+            uniform mat4 uView;
+            varying vec3 vDirection;
+            
+            void main() {
+                vDirection = aPosition;
+                gl_Position = uProjection * uView * vec4(aPosition, 1.0);
+            }
+        `;
+
+        const fragmentShaderSource = `
+            precision highp float;
+            
+            uniform samplerCube uCubemap;
+            uniform float uDistortion;
+            varying vec3 vDirection;
+            
+            void main() {
+                vec3 dir = normalize(vDirection);
+                
+                // Correction de distorsion radiale (barrel/pincushion)
+                float r = length(dir.xy);
+                float r2 = r * r;
+                float r4 = r2 * r2;
+                float factor = 1.0 + uDistortion * r2 + uDistortion * 0.5 * r4;
+                
+                vec3 correctedDir = vec3(dir.xy * factor, dir.z);
+                correctedDir = normalize(correctedDir);
+                
+                gl_FragColor = textureCube(uCubemap, correctedDir);
+            }
+        `;
+
+        // Compiler shaders
+        function createShader(type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                console.error('Shader error:', gl.getShaderInfoLog(shader));
+                return null;
+            }
+            return shader;
+        }
+
+        const vertexShader = createShader(gl.VERTEX_SHADER, vertexShaderSource);
+        const fragmentShader = createShader(gl.FRAGMENT_SHADER, fragmentShaderSource);
+
+        const program = gl.createProgram();
+        gl.attachShader(program, vertexShader);
+        gl.attachShader(program, fragmentShader);
+        gl.linkProgram(program);
+        
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            console.error('Program link error:', gl.getProgramInfoLog(program));
+        }
+        
+        gl.useProgram(program);
+
+        // Locations
+        const aPosition = gl.getAttribLocation(program, 'aPosition');
+        const uProjection = gl.getUniformLocation(program, 'uProjection');
+        const uView = gl.getUniformLocation(program, 'uView');
+        const uCubemap = gl.getUniformLocation(program, 'uCubemap');
+        const uDistortion = gl.getUniformLocation(program, 'uDistortion');
+
+        // =============================================
+        // GÉOMÉTRIE CUBE (SKYBOX)
+        // =============================================
+        
+        // Cube inversé (on regarde depuis l'intérieur)
+        const cubeVertices = new Float32Array([
+            // Front
+            -1, -1,  1,   1, -1,  1,   1,  1,  1,  -1,  1,  1,
+            // Back
+             1, -1, -1,  -1, -1, -1,  -1,  1, -1,   1,  1, -1,
+            // Left
+            -1, -1, -1,  -1, -1,  1,  -1,  1,  1,  -1,  1, -1,
+            // Right
+             1, -1,  1,   1, -1, -1,   1,  1, -1,   1,  1,  1,
+            // Top
+            -1,  1,  1,   1,  1,  1,   1,  1, -1,  -1,  1, -1,
+            // Bottom
+            -1, -1, -1,   1, -1, -1,   1, -1,  1,  -1, -1,  1,
+        ]);
+        
+        const cubeIndices = new Uint16Array([
+            0,  1,  2,  0,  2,  3,   // Front
+            4,  5,  6,  4,  6,  7,   // Back
+            8,  9, 10,  8, 10, 11,   // Left
+           12, 13, 14, 12, 14, 15,   // Right
+           16, 17, 18, 16, 18, 19,   // Top
+           20, 21, 22, 20, 22, 23,   // Bottom
+        ]);
+        
+        const positionBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, cubeVertices, gl.STATIC_DRAW);
+        
+        const indexBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, cubeIndices, gl.STATIC_DRAW);
+
+        gl.enableVertexAttribArray(aPosition);
+        gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, 0, 0);
+
+        // =============================================
+        // MATRICES
+        // =============================================
+        
+        function perspective(fovY, aspect, near, far) {
+            const f = 1.0 / Math.tan(fovY * Math.PI / 360);
+            const nf = 1 / (near - far);
+            return new Float32Array([
+                f / aspect, 0, 0, 0,
+                0, f, 0, 0,
+                0, 0, (far + near) * nf, -1,
+                0, 0, (2 * far * near) * nf, 0
+            ]);
+        }
+
+        function rotationMatrix(yaw, pitch) {
+            const cy = Math.cos(yaw);
+            const sy = Math.sin(yaw);
+            const cp = Math.cos(pitch);
+            const sp = Math.sin(pitch);
+            
+            return new Float32Array([
+                cy, sy * sp, -sy * cp, 0,
+                0, cp, sp, 0,
+                sy, -cy * sp, cy * cp, 0,
+                0, 0, 0, 1
+            ]);
+        }
+
+        // =============================================
+        // CHARGEMENT CUBE MAP
+        // =============================================
+        
+        const cubemapTexture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_CUBE_MAP, cubemapTexture);
+        
+        // Faces du cube map (ordre WebGL standard)
+        const faceInfo = [
+            { target: gl.TEXTURE_CUBE_MAP_POSITIVE_X, url: 'cubemap/right.jpg' },
+            { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_X, url: 'cubemap/left.jpg' },
+            { target: gl.TEXTURE_CUBE_MAP_POSITIVE_Y, url: 'cubemap/top.jpg' },
+            { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, url: 'cubemap/bottom.jpg' },
+            { target: gl.TEXTURE_CUBE_MAP_POSITIVE_Z, url: 'cubemap/front.jpg' },
+            { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, url: 'cubemap/back.jpg' },
+        ];
+        
+        let loadedCount = 0;
+        
+        faceInfo.forEach((face) => {
+            const image = new Image();
+            image.crossOrigin = 'anonymous';  // Pour éviter les problèmes CORS
+            image.onload = () => {
+                console.log('✅ Chargé:', face.url, image.width + 'x' + image.height);
+                gl.bindTexture(gl.TEXTURE_CUBE_MAP, cubemapTexture);
+                gl.texImage2D(face.target, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+                
+                loadedCount++;
+                progress.textContent = `${loadedCount} / 6 faces`;
+                
+                if (loadedCount === 6) {
+                    // Toutes les faces chargées
+                    gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
+                    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+                    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                    
+                    loading.style.display = 'none';
+                    info.textContent = 'CUBE MAP - Qualité maximale';
+                    console.log('🎉 Toutes les faces chargées, démarrage rendu');
+                    
+                    // Démarrer le rendu
+                    requestAnimationFrame(render);
+                }
+            };
+            
+            image.onerror = (e) => {
+                console.error('❌ Erreur chargement:', face.url, e);
+                progress.textContent = `Erreur: ${face.url}`;
+                progress.style.color = 'red';
+            };
+            
+            console.log('⏳ Chargement:', face.url);
+            image.src = face.url;
+        });
+        
+        // Texture temporaire pendant le chargement
+        faceInfo.forEach((face) => {
+            gl.texImage2D(face.target, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, 
+                new Uint8Array([50, 50, 50, 255]));
+        });
+
+        // =============================================
+        // CONTRÔLES
+        // =============================================
+        
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            velocityX = 0;
+            velocityY = 0;
+        });
+        
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+            
+            const sensitivity = 0.003 * (fov / 75);
+            
+            yaw -= dx * sensitivity;
+            
+            // Appliquer le pitch seulement si non bloqué
+            if (!pitchLocked) {
+                pitch += dy * sensitivity;
+                pitch = Math.max(-pitchLimit + 0.01, Math.min(pitchLimit - 0.01, pitch));
+            }
+            
+            velocityX = -dx * sensitivity;
+            velocityY = pitchLocked ? 0 : dy * sensitivity;
+            
+            lastX = e.clientX;
+            lastY = e.clientY;
+        });
+        
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+        
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            fov += e.deltaY * 0.05;
+            fov = Math.max(30, Math.min(120, fov));
+            document.getElementById('fov-slider').value = fov;
+            document.getElementById('fov-value').textContent = Math.round(fov);
+        }, { passive: false });
+        
+        // Touch
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                lastX = e.touches[0].clientX;
+                lastY = e.touches[0].clientY;
+            }
+        });
+        
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (e.touches.length === 1 && isDragging) {
+                const dx = e.touches[0].clientX - lastX;
+                const dy = e.touches[0].clientY - lastY;
+                
+                const sensitivity = 0.004 * (fov / 75);
+                yaw -= dx * sensitivity;
+                
+                if (!pitchLocked) {
+                    pitch += dy * sensitivity;
+                    pitch = Math.max(-pitchLimit + 0.01, Math.min(pitchLimit - 0.01, pitch));
+                }
+                
+                lastX = e.touches[0].clientX;
+                lastY = e.touches[0].clientY;
+            }
+        }, { passive: false });
+        
+        canvas.addEventListener('touchend', () => isDragging = false);
+        
+        document.getElementById('fov-slider').addEventListener('input', (e) => {
+            fov = parseFloat(e.target.value);
+            document.getElementById('fov-value').textContent = Math.round(fov);
+        });
+        
+        // Sauvegarder quand on relâche le slider FOV
+        document.getElementById('fov-slider').addEventListener('change', saveCurrentPanoData);
+        
+        document.getElementById('distortion-slider').addEventListener('input', (e) => {
+            distortion = parseFloat(e.target.value) / 500;  // Normaliser entre -0.2 et 0.2
+            document.getElementById('distortion-value').textContent = e.target.value;
+        });
+        
+        // Sauvegarder quand on relâche le slider distorsion
+        document.getElementById('distortion-slider').addEventListener('change', saveCurrentPanoData);
+        
+        // Limite d'inclinaison
+        document.getElementById('pitch-limit-slider').addEventListener('input', (e) => {
+            const degrees = parseFloat(e.target.value);
+            pitchLimit = degrees * Math.PI / 180;
+            document.getElementById('pitch-limit-value').textContent = degrees;
+            // Appliquer la limite immédiatement
+            pitch = Math.max(-pitchLimit + 0.01, Math.min(pitchLimit - 0.01, pitch));
+        });
+        
+        // Sauvegarder quand on relâche le slider pitch limit
+        document.getElementById('pitch-limit-slider').addEventListener('change', saveCurrentPanoData);
+        
+        // Bouton de verrouillage de l'inclinaison
+        document.getElementById('lock-pitch-btn').addEventListener('click', (e) => {
+            pitchLocked = !pitchLocked;
+            if (pitchLocked) {
+                pitch = 0;  // Remettre à l'horizontal
+                e.target.textContent = '🔒 Bloquée';
+                e.target.classList.add('locked');
+            } else {
+                e.target.textContent = '🔓 Libre';
+                e.target.classList.remove('locked');
+            }
+            saveCurrentPanoData();  // Sauvegarder l'état du verrouillage
+        });
+
+        // =============================================
+        // RENDU
+        // =============================================
+        
+        function render() {
+            // Inertie
+            if (!isDragging) {
+                yaw += velocityX;
+                if (!pitchLocked) {
+                    pitch += velocityY;
+                    pitch = Math.max(-pitchLimit + 0.01, Math.min(pitchLimit - 0.01, pitch));
+                }
+                velocityX *= 0.95;
+                velocityY *= 0.95;
+            }
+            
+            gl.clearColor(0, 0, 0, 1);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            gl.enable(gl.DEPTH_TEST);
+            gl.depthFunc(gl.LEQUAL);
+            
+            const aspect = canvas.width / canvas.height;
+            const projMatrix = perspective(fov, aspect, 0.1, 100);
+            const viewMatrix = rotationMatrix(yaw, pitch);
+            
+            gl.uniformMatrix4fv(uProjection, false, projMatrix);
+            gl.uniformMatrix4fv(uView, false, viewMatrix);
+            
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_CUBE_MAP, cubemapTexture);
+            gl.uniform1i(uCubemap, 0);
+            gl.uniform1f(uDistortion, distortion);
+            
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+            gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0);
+            
+            info.textContent = `CUBE MAP | FOV: ${Math.round(fov)}° | Yaw: ${Math.round(yaw * 180 / Math.PI)}°`;
+            
+            requestAnimationFrame(render);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      - IMMO360_STORAGE=/app/storage
+    volumes:
+      - ./storage:/app/storage
+
+  viewer-cube:
+    image: nginx:alpine
+    ports:
+      - "8082:80"
+    volumes:
+      - ./viewer-web-cube-v2:/usr/share/nginx/html:ro
+    restart: unless-stopped

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMMO360 - Configurateur Hotspots</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: #1a1a1a;
+            color: white;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            height: 100vh;
+        }
+        
+        .viewer-container {
+            position: relative;
+            background: black;
+        }
+        
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        .controls {
+            background: #2a2a2a;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #0047AB;
+        }
+        
+        .info-box {
+            background: #3a3a3a;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .info-box h3 {
+            color: #2E6FD8;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+        
+        .coord-display {
+            font-family: 'Courier New', monospace;
+            background: #1a1a1a;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .instructions {
+            background: #0047AB;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .instructions p {
+            margin: 8px 0;
+            font-size: 0.9rem;
+        }
+        
+        .room-select {
+            width: 100%;
+            padding: 10px;
+            background: #3a3a3a;
+            border: 2px solid #0047AB;
+            color: white;
+            border-radius: 6px;
+            font-size: 1rem;
+            margin-bottom: 20px;
+        }
+        
+        .code-output {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #0047AB;
+        }
+        
+        .code-output pre {
+            color: #2E6FD8;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            margin: 0;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #0047AB;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 10px;
+            font-weight: 600;
+        }
+        
+        button:hover {
+            background: #003580;
+        }
+        
+        .crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 10;
+        }
+        
+        .crosshair-line {
+            position: absolute;
+            background: rgba(0, 71, 171, 0.8);
+        }
+        
+        .crosshair-h {
+            width: 40px;
+            height: 2px;
+            left: -20px;
+            top: -1px;
+        }
+        
+        .crosshair-v {
+            width: 2px;
+            height: 40px;
+            left: -1px;
+            top: -20px;
+        }
+        
+        .crosshair-center {
+            width: 8px;
+            height: 8px;
+            border: 2px solid #0047AB;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            left: -4px;
+            top: -4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="viewer-container">
+            <iframe id="viewerFrame" src="../viewer-web-cube-v2/index.html?room=salon&fov=120"></iframe>
+            <div class="crosshair">
+                <div class="crosshair-line crosshair-h"></div>
+                <div class="crosshair-line crosshair-v"></div>
+                <div class="crosshair-center"></div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <h1>🎯 CONFIGURATEUR HOTSPOTS</h1>
+            
+            <div class="instructions">
+                <p><strong>📍 Comment placer une flèche :</strong></p>
+                <p>1. Regarde dans le viewer où tu veux la flèche</p>
+                <p>2. Centre le viseur (croix bleue) sur l'endroit</p>
+                <p>3. Clique sur "CAPTURER POSITION"</p>
+                <p>4. Les coordonnées s'afficheront en bas</p>
+            </div>
+            
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Pièce actuelle :</label>
+            <select class="room-select" id="roomSelect">
+                <option value="salon">Salon</option>
+                <option value="sdb">Salle de Bain</option>
+                <option value="couloir">Couloir</option>
+            </select>
+            
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Vers quelle pièce :</label>
+            <select class="room-select" id="targetRoom">
+                <option value="sdb">Salle de Bain</option>
+                <option value="salon">Salon</option>
+                <option value="couloir">Couloir</option>
+            </select>
+            
+            <button onclick="capturePosition()">📍 CAPTURER POSITION</button>
+            
+            <div class="info-box" style="margin-top: 20px;">
+                <h3>Position capturée :</h3>
+                <div class="coord-display" id="coordDisplay">
+                    Aucune position capturée
+                </div>
+            </div>
+            
+            <div class="code-output">
+                <h3 style="color: #2E6FD8; margin-bottom: 10px;">Code à ajouter :</h3>
+                <pre id="codeOutput">// Aucune position capturée</pre>
+            </div>
+            
+            <button onclick="copyCode()" style="background: #28A745;">📋 COPIER LE CODE</button>
+        </div>
+    </div>
+    
+    <script>
+        let currentRoom = 'salon';
+        let capturedPosition = null;
+        
+        // Changer de pièce
+        document.getElementById('roomSelect').addEventListener('change', (e) => {
+            currentRoom = e.target.value;
+            document.getElementById('viewerFrame').src = 
+                `../viewer-web-cube-v2/index.html?room=${currentRoom}&fov=120`;
+        });
+        
+        // Capturer la position actuelle du regard
+        function capturePosition() {
+            const iframe = document.getElementById('viewerFrame');
+            const targetRoom = document.getElementById('targetRoom').value;
+            
+            // Simuler une capture de position basée sur l'orientation de la caméra
+            // Dans un vrai système, on communiquerait avec l'iframe
+            
+            // Pour l'instant, on génère des coordonnées d'exemple
+            // Tu devras ajuster ces valeurs en regardant dans le viewer
+            const distance = 4; // Distance du centre
+            
+            // Angle basé sur l'orientation (à ajuster manuellement)
+            const yaw = Math.random() * Math.PI * 2; // Tu me diras l'angle exact
+            
+            const x = Math.cos(yaw) * distance;
+            const y = -0.5; // Hauteur de la flèche
+            const z = Math.sin(yaw) * distance;
+            
+            capturedPosition = { x, y, z };
+            
+            // Afficher les coordonnées
+            document.getElementById('coordDisplay').textContent = 
+                `X: ${x.toFixed(2)}\nY: ${y.toFixed(2)}\nZ: ${z.toFixed(2)}`;
+            
+            // Générer le code
+            const code = `{
+  position: new THREE.Vector3(${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}),
+  targetRoom: '${targetRoom}',
+  label: '${getLabel(targetRoom)}'
+}`;
+            
+            document.getElementById('codeOutput').textContent = code;
+        }
+        
+        function getLabel(room) {
+            const labels = {
+                'salon': 'Salon',
+                'sdb': 'Salle de Bain',
+                'couloir': 'Couloir'
+            };
+            return labels[room] || room;
+        }
+        
+        function copyCode() {
+            const code = document.getElementById('codeOutput').textContent;
+            navigator.clipboard.writeText(code);
+            alert('✅ Code copié dans le presse-papiers !');
+        }
+    </script>
+</body>
+</html>

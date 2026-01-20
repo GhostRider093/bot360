@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Immo360 — Démo</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Arial; background: #0b0b0b; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 28px 18px; }
+    h1 { margin: 0 0 10px; font-size: 22px; }
+    p { margin: 0 0 18px; color: #cfcfcf; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    a.card { display: block; text-decoration: none; color: inherit; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 14px; background: rgba(255,255,255,0.04); }
+    a.card:hover { border-color: rgba(255,255,255,0.28); background: rgba(255,255,255,0.06); }
+    .title { font-weight: 650; margin-bottom: 6px; }
+    .meta { color: #cfcfcf; font-size: 13px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Immo360 — Démo</h1>
+    <p>
+      Liens rapides vers la visite virtuelle (démo) et le dernier panorama (page indépendante).
+    </p>
+
+    <div class="cards">
+      <a class="card" href="./tour/index.html">
+        <div class="title">Démo — Visite virtuelle</div>
+        <div class="meta">Viewer Marzipano autonome (1 scène)</div>
+      </a>
+
+      <a class="card" href="./pano/index.html">
+        <div class="title">Dernier panorama (indépendant)</div>
+        <div class="meta">Affiche <code>site/pano/assets/pano_4096.jpg</code></div>
+      </a>
+
+      <a class="card" href="./cube-v2/index.html">
+        <div class="title">Cubemap V2 (indépendant)</div>
+        <div class="meta">Charge <code>site/cube-v2/cubemap</code> (px/nx/py/ny/pz/nz)</div>
+      </a>
+    </div>
+
+    <p style="margin-top:18px; color:#9a9a9a">
+      Astuce: lance <code>python -m http.server 5173 --bind 127.0.0.1</code> dans <code>site/</code>, puis ouvre <code>/index.html</code>.
+    </p>
+  </div>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Visio Immo 360 Viewer (local)</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      #pano { width: 100%; height: 100%; background: #000; }
+      #overlay {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        padding: 8px 10px;
+        color: white;
+        background: rgba(0,0,0,0.55);
+        font: 14px/1.3 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        border-radius: 6px;
+      }
+      #overlay select { margin-left: 8px; }
+      #openPanoFolder {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        padding: 8px 10px;
+        color: white;
+        background: rgba(0,0,0,0.55);
+        font: 13px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+    </style>
+    <script src="https://unpkg.com/marzipano@0.10.2/dist/marzipano.js"></script>
+  </head>
+  <body>
+    <div id="pano"></div>
+    <div id="overlay">
+      <span id="title">Chargement…</span>
+      <select id="sceneSelect" style="display:none"></select>
+    </div>
+    <button id="openPanoFolder" type="button">Ouvrir dossier pano</button>
+
+    <script>
+      async function loadTour() {
+        const res = await fetch('./tour.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('Impossible de charger tour.json');
+        return await res.json();
+      }
+
+      function createViewer() {
+        const viewerElement = document.getElementById('pano');
+        return new Marzipano.Viewer(viewerElement);
+      }
+
+      function getImageSize(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+          img.onerror = () => reject(new Error('Impossible de charger l\'image pano: ' + url));
+          img.src = url;
+        });
+      }
+
+      async function createScene(viewer, sceneDef) {
+        const dims = await getImageSize(sceneDef.panoramaUrl);
+        const source = Marzipano.ImageUrlSource.fromString(sceneDef.panoramaUrl);
+        // IMPORTANT: si la largeur ne correspond pas à la vraie image, Marzipano peut
+        // afficher la pano "ramassée" (écrasée). On se base donc sur la largeur réelle.
+        const geometry = new Marzipano.EquirectGeometry([{ width: dims.width }]);
+
+        // Rendu immobilier plus "naturel" : FOV initial plus étroit (moins d'effet fisheye)
+        // + limite de zoom-out pour éviter les murs "écrasés".
+        const maxFov = 70 * Math.PI / 180;
+        const minFov = 45 * Math.PI / 180;
+        const limiter = Marzipano.util.compose(
+          Marzipano.RectilinearView.limit.traditional(dims.width, maxFov, minFov)
+        );
+        const view = new Marzipano.RectilinearView(
+          { yaw: 0, pitch: 0, fov: 60 * Math.PI / 180 },
+          limiter
+        );
+        return viewer.createScene({ source, geometry, view });
+      }
+
+      (async () => {
+        const titleEl = document.getElementById('title');
+        const selectEl = document.getElementById('sceneSelect');
+        const openBtn = document.getElementById('openPanoFolder');
+
+        let activeScene = null;
+
+        openBtn.addEventListener('click', async () => {
+          const projectId = activeScene && activeScene.projectId ? activeScene.projectId : 'smoke';
+          const roomId = activeScene && activeScene.roomId ? activeScene.roomId : (activeScene && activeScene.id ? activeScene.id : 'room1');
+          const panoFolderPath = `C:/Users/icc34/Projet/Immo360/storage/projects/${projectId}/rooms/${roomId}/pano`;
+
+          try {
+            const res = await fetch(`http://127.0.0.1:8000/projects/${projectId}/rooms/${roomId}/open-pano-folder`, {
+              method: 'POST'
+            });
+            if (!res.ok) throw new Error('Backend indisponible');
+          } catch (e) {
+            // Fallback: copie le chemin pour coller dans l'explorateur.
+            try { await navigator.clipboard.writeText(panoFolderPath); } catch (_) {}
+            titleEl.textContent = 'Chemin pano copié (collez dans l’explorateur): ' + panoFolderPath;
+          }
+        });
+
+        const tour = await loadTour();
+        const scenes = Array.isArray(tour.scenes) ? tour.scenes : [];
+        if (scenes.length === 0) {
+          titleEl.textContent = 'Aucune scène dans tour.json';
+          return;
+        }
+
+        const viewer = createViewer();
+        const sceneMap = new Map();
+
+        for (const s of scenes) {
+          const scene = await createScene(viewer, s);
+          sceneMap.set(s.id, { def: s, scene });
+        }
+
+        function switchTo(id) {
+          const entry = sceneMap.get(id);
+          if (!entry) return;
+          titleEl.textContent = entry.def.title || entry.def.id;
+          activeScene = entry.def;
+          entry.scene.switchTo();
+          selectEl.value = id;
+        }
+
+        if (scenes.length > 1) {
+          selectEl.style.display = 'inline-block';
+          selectEl.innerHTML = '';
+          for (const s of scenes) {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = s.title || s.id;
+            selectEl.appendChild(opt);
+          }
+          selectEl.addEventListener('change', (e) => switchTo(e.target.value));
+        }
+
+        // Par défaut: affiche la dernière scène (souvent la plus récente).
+        switchTo(scenes[scenes.length - 1].id);
+      })().catch((err) => {
+        document.getElementById('title').textContent = 'Erreur: ' + err.message;
+      });
+    </script>
+  </body>
+</html>

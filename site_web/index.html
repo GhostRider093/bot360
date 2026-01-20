@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NanoApp Visio 360 — Visites immersives 360°</title>
+  <meta name="description" content="NanoApp Visio 360 : visites immersives 360° pour l’immobilier. Rendu naturel premium, lien simple à partager, pipeline pro." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./Site-2/styles.css" />
+  <style>
+    /* Force hero texte avant la preview sur mobile */
+    @media (max-width: 980px){
+      .hero__content{ order: 1; }
+      .hero__visual{ order: 2; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Top glow / background shapes -->
+  <div class="bg">
+    <div class="glow g1"></div>
+    <div class="glow g2"></div>
+    <div class="grid"></div>
+    <img class="bg__logo" src="./Site-2/20260106_0133_Ic%C3%B4ne%20Technologique%20Futuriste_remix_01ke8bgsjxebs8741bdc3zgdx4.png" alt="" aria-hidden="true" onerror="this.style.display='none'" />
+  </div>
+
+  <div class="headerLogoWrap" aria-hidden="false">
+    <a class="header__logo" href="#top" aria-label="Accueil">
+      <img class="header__logoImg" src="./Site-2/assets/icone-tech.png" alt="NanoApp Visio" onerror="this.style.display='none'" />
+    </a>
+  </div>
+
+  <header class="header">
+    <div class="container header__inner">
+      <nav class="nav nav--links" aria-label="Navigation">
+        <a href="#solution">Solution</a>
+        <a href="#demo">Démo</a>
+        <a href="#features">Avantages</a>
+        <a href="#contact" class="btn btn--sm btn--ghost">Contact</a>
+      </nav>
+
+      <button class="nav__burger" id="burger" aria-label="Ouvrir le menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+
+    <div class="mobileNav" id="mobileNav" aria-hidden="true">
+      <a href="#solution">Solution</a>
+      <a href="#demo">Démo</a>
+      <a href="#features">Avantages</a>
+      <a href="#contact">Contact</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container hero__inner">
+        <div class="hero__content">
+          <div class="pill">
+            <span class="pill__dot"></span>
+            <span>Visites 360° premium • Immobilier</span>
+          </div>
+
+          <h1 class="hero__title">
+            Visites immersives 360°<br/>
+            <span class="accent">naturelles</span>, simples à partager.
+          </h1>
+
+          <p class="hero__subtitle">
+            NanoApp Visio 360 transforme une pièce en visite fluide et crédible :
+            rendu propre, horizon stable, couture robuste — et surtout un <b>lien</b> facile à envoyer.
+          </p>
+
+          <div class="hero__cta">
+            <a class="btn btn--lg btn--primary" href="#demo">Voir la démo</a>
+            <a class="btn btn--lg btn--ghost" href="#contact">Demander un accès</a>
+          </div>
+
+          <div class="hero__stats">
+            <div class="stat">
+              <div class="stat__value">8192×4096</div>
+              <div class="stat__label">Pano 2:1 validée</div>
+            </div>
+            <div class="stat">
+              <div class="stat__value">Mobile → Stitch</div>
+              <div class="stat__label">Pipeline pro</div>
+            </div>
+            <div class="stat">
+              <div class="stat__value">Lien client</div>
+              <div class="stat__label">Partage instantané</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero__visual">
+          <div class="card card--hero">
+            <div class="card__top">
+              <div class="card__title">Aperçu visite</div>
+            </div>
+
+            <div class="mock">
+              <picture class="mock__photo">
+                <source srcset="./Site-2/assets/villa-sud.svg" type="image/svg+xml" />
+                <img src="./Site-2/assets/villa-sud.svg" alt="Villa dans le Sud" onerror="this.style.display='none'" />
+              </picture>
+              <div class="mock__overlay">
+                <div class="mock__center">
+                  <div class="mock__text">
+                    <div class="mock__headline">Blog : Visite immersive 360°</div>
+                    <div class="mock__sub">Découvrez nos articles et conseils pour réussir vos visites virtuelles immobilières.</div>
+                  </div>
+                  <div class="mock__text" style="margin-top:1em;">
+                    <div class="mock__headline">Rendu naturel</div>
+                    <div class="mock__sub">Villa dans le Sud</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card__bottom">
+              <div class="mini">
+                <div class="mini__icon">⚡</div>
+                <div class="mini__txt">
+                  <div class="mini__t">Rapide</div>
+                  <div class="mini__s">Capture guidée</div>
+                </div>
+              </div>
+              <div class="mini">
+                <div class="mini__icon">🔒</div>
+                <div class="mini__txt">
+                  <div class="mini__t">Sécurisé</div>
+                  <div class="mini__s">Liens non devinables</div>
+                </div>
+              </div>
+              <div class="mini">
+                <div class="mini__icon">✨</div>
+                <div class="mini__txt">
+                  <div class="mini__t">Premium</div>
+                  <div class="mini__s">Stitch robuste</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- PROBLÈME -->
+    <section class="section section--soft" id="problem">
+      <div class="container">
+        <div class="section__head">
+          <h2>Le problème</h2>
+          <p>Les visites “vite faites” donnent souvent un rendu qui ne vend pas : déformations, incohérences, et partage compliqué.</p>
+        </div>
+
+        <div class="grid3">
+          <div class="card card--feature">
+            <div class="icon">📐</div>
+            <h3>Murs écrasés</h3>
+            <p>Grand angle agressif → sensation de pièce faussée, clients méfiants.</p>
+          </div>
+          <div class="card card--feature">
+            <div class="icon">🧩</div>
+            <h3>Coutures visibles</h3>
+            <p>Stitch fragile quand l’overlap est faible ou l’expo varie.</p>
+          </div>
+          <div class="card card--feature">
+            <div class="icon">🔗</div>
+            <h3>Partage pénible</h3>
+            <p>Fichiers à envoyer, ZIP, contraintes… alors que le client veut un lien.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOLUTION -->
+    <section class="section" id="solution">
+      <div class="container">
+        <div class="section__head">
+          <h2>La solution NanoApp Visio 360</h2>
+          <p>Un workflow pensé pour le terrain : capture guidée, traitement robuste, et livraison via un lien.</p>
+        </div>
+
+        <div class="grid2">
+          <div class="card card--step">
+            <div class="step">
+              <div class="step__n">1</div>
+              <div class="step__c">
+                <h3>Capture guidée</h3>
+                <p>Angle/pas cohérents, overlap maîtrisé, stabilisation entre prises. Résultat : un jeu d’images “stitchable”.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card--step">
+            <div class="step">
+              <div class="step__n">2</div>
+              <div class="step__c">
+                <h3>Stitching pro</h3>
+                <p>Chaîne robuste (Hugin CLI) + logs. Sortie équirectangulaire 2:1 prête pour viewer.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card--step">
+            <div class="step">
+              <div class="step__n">3</div>
+              <div class="step__c">
+                <h3>Viewer fluide</h3>
+                <p>Affichage web performant, contrôles confort, rendu naturel. Compatible mobile.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card--step">
+            <div class="step">
+              <div class="step__n">4</div>
+              <div class="step__c">
+                <h3>Lien sécurisé</h3>
+                <p>Chaque visite est un lien. Pas d’indexation, URLs longues, stockage léger.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DÉMO -->
+    <section class="section section--soft" id="demo">
+      <div class="container">
+        <div class="section__head">
+          <h2>Démo</h2>
+          <p>Branche ici ton viewer (Marzipano) dès que tu l’as sur le serveur.</p>
+        </div>
+
+        <div class="demo">
+          <div class="demo__left">
+            <div class="card card--demo">
+              <h3>Ouvrir une visite de démonstration</h3>
+              <p>
+                Mets l’URL de ton viewer de démo ici. Exemple :
+                <span class="code">https://viewer.immo360.fr/demo/</span>
+              </p>
+
+              <div class="demo__cta">
+                <!-- Remplace le href par ton lien réel -->
+                <a class="btn btn--lg btn--primary" href="https://viewer.immo360.fr/demo/" target="_blank" rel="noreferrer">
+                  Ouvrir la démo
+                </a>
+                <button class="btn btn--lg btn--ghost" id="copyLink">
+                  Copier le lien
+                </button>
+              </div>
+
+              <div class="hint" id="copyHint" aria-live="polite"></div>
+            </div>
+
+            <div class="card card--demoNote">
+              <div class="note">
+                <div class="note__icon">ℹ️</div>
+                <div class="note__text">
+                  <div class="note__title">Astuce</div>
+                  <div class="note__desc">
+                    Pour une démo parfaite : un dossier <b>/demo/</b> avec <b>index.html</b>, <b>tour.json</b> et le pano.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="demo__right">
+            <div class="card card--preview">
+              <div class="previewTop">
+                <div class="previewTop__left">
+                  <div class="dot dot--b"></div>
+                  <div class="dot"></div>
+                  <div class="dot"></div>
+                </div>
+                <div class="previewTop__url">viewer.immo360.fr/demo</div>
+              </div>
+
+              <div class="previewBody">
+                <div class="previewBody__big">Démo 360°</div>
+                <div class="previewBody__small">Visite interactive immersive</div>
+                <iframe src="./demo.html" style="width:100%; height:400px; border:none; border-radius:8px;"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section__head">
+          <h2>Pourquoi ça marche</h2>
+          <p>Des choix techniques simples, mais solides, qui donnent un rendu premium et une expérience client sans friction.</p>
+        </div>
+
+        <div class="grid3">
+          <div class="card card--feature">
+            <div class="icon">🧠</div>
+            <h3>Déterministe</h3>
+            <p>Pipeline clair, logs, diagnostics. On comprend ce qui se passe.</p>
+          </div>
+          <div class="card card--feature">
+            <div class="icon">📱</div>
+            <h3>Mobile-first</h3>
+            <p>Capture guidée, partage lien, consultation mobile fluide.</p>
+          </div>
+          <div class="card card--feature">
+            <div class="icon">🧊</div>
+            <h3>Confort visuel</h3>
+            <p>FOV “confort”, rendu naturel, options cubemap possibles.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="section section--soft" id="contact">
+      <div class="container">
+        <div class="contact">
+          <div class="contact__left">
+            <h2>Contact</h2>
+            <p>
+              Tu veux qu’on te prépare une instance de test avec ta démo, ton domaine, et tes premiers liens clients ?
+              Envoie-nous un message.
+            </p>
+
+            <div class="contact__chips">
+              <span class="chip chip--soft">Vitrine</span>
+              <span class="chip chip--soft">Viewer public</span>
+              <span class="chip chip--soft">Déploiement OVH</span>
+            </div>
+          </div>
+
+          <div class="contact__right">
+            <div class="card card--contact">
+              <form onsubmit="return false;">
+                <label>
+                  <span>Nom</span>
+                  <input type="text" placeholder="Votre nom" />
+                </label>
+                <label>
+                  <span>Email</span>
+                  <input type="email" placeholder="vous@exemple.fr" />
+                </label>
+                <label>
+                  <span>Message</span>
+                  <textarea rows="5" placeholder="Décris ton besoin : démo, nombre de visites, délai…"></textarea>
+                </label>
+
+                <button class="btn btn--lg btn--primary" type="button">
+                  Envoyer (placeholder)
+                </button>
+
+                <p class="tiny">
+                  (V1 : ce formulaire est une maquette. On branchera l’envoi mail après.)
+                </p>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="container footer__inner">
+        <div class="footer__left">
+          <div class="brand brand--footer">
+            <div class="brand__logo" aria-hidden="true"><span class="brand__dot"></span></div>
+            <span class="brand__name">NanoApp Visio 360</span>
+          </div>
+          <div class="footer__note">
+            Visites 360° premium pour l’immobilier.
+          </div>
+        </div>
+
+        <div class="footer__right">
+          <a href="#top">Haut</a>
+          <a href="#contact">Contact</a>
+          <a href="#" aria-disabled="true" class="muted">Mentions légales</a>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    // Mobile nav
+    const burger = document.getElementById('burger');
+    const mobileNav = document.getElementById('mobileNav');
+    burger?.addEventListener('click', () => {
+      const open = mobileNav.classList.toggle('isOpen');
+      mobileNav.setAttribute('aria-hidden', String(!open));
+      burger.classList.toggle('isOpen', open);
+    });
+
+    // Copy demo link
+    const demoUrl = "https://viewer.immo360.fr/demo/";
+    const copyBtn = document.getElementById('copyLink');
+    const hint = document.getElementById('copyHint');
+
+    copyBtn?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(demoUrl);
+        hint.textContent = "Lien copié ✅";
+        setTimeout(() => hint.textContent = "", 1600);
+      } catch (e) {
+        hint.textContent = "Copie impossible (navigateur) — voici le lien : " + demoUrl;
+      }
+    });
+
+    // Smooth close mobile nav on click
+    document.querySelectorAll('.mobileNav a').forEach(a => {
+      a.addEventListener('click', () => {
+        mobileNav.classList.remove('isOpen');
+        mobileNav.setAttribute('aria-hidden', 'true');
+        burger.classList.remove('isOpen');
+      });
+    });
+  </script>
+</body>
+</html>

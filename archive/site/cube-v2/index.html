@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Immo360 — Cubemap V2 (dernier test)</title>
+  <style>
+    :root { color-scheme: dark; }
+    html, body { height: 100%; margin: 0; background: #000; }
+    #bar {
+      position: absolute;
+      z-index: 10;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      padding: 8px 10px;
+      color: white;
+      background: rgba(0,0,0,0.55);
+      font: 14px/1.3 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      border-radius: 6px;
+    }
+    #bar a { color: #fff; }
+    iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <div id="bar">
+    Cubemap V2 — dernier test (crop + pad2to1 + faces 2048). 
+    <a href="../index.html">retour</a>
+  </div>
+
+  <!-- Viewer V2 copié sous site/ (autonome). -->
+  <iframe src="./viewer/index.html"></iframe>
+</body>
+</html>

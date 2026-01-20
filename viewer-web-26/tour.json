@@ -1,0 +1,9 @@
+{
+  "scenes": [
+    {
+      "id": "salon",
+      "title": "Salon (pano 8192)",
+      "panoramaUrl": "salon.jpg"
+    }
+  ]
+}

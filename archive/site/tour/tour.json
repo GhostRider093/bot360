@@ -1,0 +1,9 @@
+{
+  "scenes": [
+    {
+      "id": "room1",
+      "title": "Panorama Facebook - Room 1",
+      "panoramaUrl": "../pano/assets/pano_4096.jpg"
+    }
+  ]
+}

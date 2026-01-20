@@ -1,0 +1,10 @@
+{
+  "title": "Demo 360",
+  "scenes": [
+    {
+      "id": "piece-demo",
+      "title": "Intérieur (démo)",
+      "panorama": "interieur-360.jpg"
+    }
+  ]
+}

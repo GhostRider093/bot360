@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Immo360 — Réagencement photos (ordre + yaw + recouvrement)</title>
+  <style>
+    :root{color-scheme: light;}
+    body{font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; background:#fff; color:#111;}
+    header{padding:16px 20px; border-bottom:1px solid #e5e7eb;}
+    h1{margin:0; font-size:18px;}
+    main{display:grid; grid-template-columns: 420px 1fr; gap:16px; padding:16px 20px;}
+    @media (max-width: 980px){ main{grid-template-columns: 1fr;}}
+
+    .card{border:1px solid #e5e7eb; border-radius:10px; padding:12px; background:#fff;}
+    .card h2{margin:0 0 10px; font-size:14px; color:#111;}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+    .row > label{display:flex; gap:6px; align-items:center; font-size:12px; color:#111;}
+    input[type="number"], input[type="text"]{width:120px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px;}
+    select{padding:6px 8px; border:1px solid #d1d5db; border-radius:8px;}
+    button{padding:8px 10px; border:1px solid #d1d5db; border-radius:8px; background:#f9fafb; cursor:pointer;}
+    button:disabled{opacity:.5; cursor:not-allowed;}
+    .muted{color:#6b7280; font-size:12px;}
+    .warn{color:#92400e; background:#fffbeb; border:1px solid #fcd34d; padding:8px; border-radius:10px; font-size:12px;}
+
+    .thumbs{display:grid; grid-template-columns: repeat(4, 1fr); gap:8px;}
+    .thumb{border:1px solid #e5e7eb; border-radius:10px; overflow:hidden; background:#fff; cursor:grab; user-select:none; position:relative; z-index:0; transition: transform 120ms ease, z-index 0s linear 120ms; transform-origin: center;}
+    .thumb.dragging{opacity:.5;}
+    .thumb:hover{transform: scale(2.6); z-index:50; transition: transform 120ms ease, z-index 0s; cursor: zoom-in;}
+    .thumb img{width:100%; height:70px; object-fit:cover; display:block; background:#f3f4f6;}
+    .thumb .cap{padding:6px 8px; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-top:1px solid #e5e7eb;}
+
+    .stage{display:grid; grid-template-columns: 1fr 360px; gap:16px;}
+    @media (max-width: 980px){ .stage{grid-template-columns: 1fr;}}
+
+    /* Circle view */
+    .circleWrap{display:flex; align-items:center; justify-content:center;}
+    svg{width:100%; max-width:720px; height:auto;}
+    .slot{fill:#fff; stroke:#d1d5db; stroke-width:1;}
+    .slot.drop{stroke:#111827; stroke-width:2;}
+    .slot.selected{stroke:#111827; stroke-width:2;}
+    .tick{stroke:#e5e7eb; stroke-width:1;}
+    .tickMajor{stroke:#d1d5db; stroke-width:1.2;}
+    .center{fill:#111827;}
+    .label{font-size:10px; fill:#111827;}
+    .small{font-size:9px; fill:#6b7280;}
+    .assignedText{font-size:9px; fill:#111827;}
+
+    .slotsList{display:flex; flex-direction:column; gap:8px;}
+    .slotRow{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px; border:1px solid #e5e7eb; border-radius:10px;}
+    .slotRow.selected{border-color:#111827;}
+    .slotRow .left{display:flex; flex-direction:column; gap:2px;}
+    .slotRow .name{font-size:12px; color:#111827;}
+    .slotRow .meta{font-size:11px; color:#6b7280;}
+    .pill{font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid #e5e7eb; background:#f9fafb;}
+
+    .preview{margin-top:12px; border:1px solid #e5e7eb; border-radius:10px; overflow:hidden; background:#fff;}
+    .previewHead{padding:8px 10px; border-bottom:1px solid #e5e7eb; display:flex; justify-content:space-between; gap:10px; align-items:center;}
+    .previewTitle{font-size:12px; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .previewHint{font-size:12px; color:#6b7280;}
+    .previewGrid{display:grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap:8px; padding:10px;}
+    .pItem{border:1px solid #e5e7eb; border-radius:10px; overflow:hidden; background:#fff; cursor:pointer;}
+    .pItem.selected{border-color:#2563eb; box-shadow: 0 0 0 2px #2563eb inset;}
+    .pItem img{width:100%; height:90px; object-fit:cover; display:block; background:#f3f4f6;}
+    .pItem .cap{padding:6px 8px; font-size:11px; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-top:1px solid #e5e7eb;}
+    .pItem .sub{padding:0 8px 6px; font-size:10px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+
+    .footer{padding:12px 20px; border-top:1px solid #e5e7eb; font-size:12px; color:#6b7280;}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Immo360 — Réagencer des photos + calcul recouvrement</h1>
+    <div class="muted">Objectif : choisir un pas (°) / un recouvrement (%), visualiser les positions autour d’un point nodal (à plat), puis exporter un <code>session.json</code> pour le backend.</div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1) Import</h2>
+      <div class="row">
+        <label>
+          Dossier photos
+          <input id="dir" type="file" webkitdirectory multiple />
+        </label>
+      </div>
+      <div class="muted" style="margin-top:8px;">
+        Astuce : tu peux sélectionner directement <code>data/bureau2</code> ou <code>storage/projects/.../input</code>.
+      </div>
+
+      <div style="height:10px"></div>
+
+      <div class="row">
+        <label>
+          Import session.json
+          <input id="sessionFile" type="file" accept=".json,application/json" />
+        </label>
+        <button id="applySession" disabled>Appliquer</button>
+      </div>
+      <div class="muted" style="margin-top:6px;">
+        Charge un <code>session.json</code> pour restaurer HFOV/pas/N/offset + l’ordre des photos (slots). Ensuite, (ré)importe le dossier photos si besoin.
+      </div>
+
+      <div style="height:12px"></div>
+
+      <h2>2) Modèle degrés / recouvrement</h2>
+      <div class="row">
+        <label><input type="radio" name="mode" value="overlap" checked> Je règle le recouvrement (%)</label>
+        <label><input type="radio" name="mode" value="step"> Je règle le pas (°)</label>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <div class="row">
+        <label>HFOV (°)
+          <input id="hfov" type="number" min="1" max="179" step="0.1" value="50" />
+        </label>
+        <label>Recouvrement (%)
+          <input id="overlap" type="number" min="0" max="95" step="1" value="30" />
+        </label>
+        <label>Pas (°)
+          <input id="step" type="number" min="1" max="180" step="0.1" value="35" />
+        </label>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <div class="row">
+        <label>Nombre de positions (N)
+          <input id="nSlots" type="number" min="3" max="60" step="1" value="10" />
+        </label>
+        <label title="Si activé : N = nombre de photos importées (borné 3..60), pas = 360/N, recouvrement recalculé depuis HFOV.">
+          <input id="autoN" type="checkbox" checked /> N = nb photos
+        </label>
+        <label>Offset yaw (°)
+          <input id="offset" type="number" min="-180" max="180" step="0.1" value="0" />
+        </label>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <div class="row">
+        <button id="fitN">Ajuster N depuis pas</button>
+        <button id="autoAssign">Assigner séquentiellement</button>
+        <button id="clearAssign">Vider les slots</button>
+      </div>
+
+      <div style="height:10px"></div>
+      <div id="stats" class="muted"></div>
+      <div id="warnings" style="margin-top:10px"></div>
+
+      <div style="height:12px"></div>
+
+      <h2>3) Ordre des photos (drag & drop)</h2>
+      <div class="muted">Tu peux (a) réordonner la liste, ou (b) drag & drop une photo sur un slot dans le cercle (ou dans la liste des slots).</div>
+      <div style="height:10px"></div>
+      <div id="thumbs" class="thumbs"></div>
+
+      <div style="height:12px"></div>
+
+      <h2>4) Export</h2>
+      <div class="row">
+        <label>Project
+          <input id="project" type="text" value="smoke" />
+        </label>
+        <label>Room
+          <input id="room" type="text" value="room1" />
+        </label>
+      </div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <button id="downloadSession">Télécharger session.json</button>
+      </div>
+      <div class="muted" style="margin-top:10px;">
+        À placer dans <code>storage/projects/&lt;project&gt;/rooms/&lt;room&gt;/session.json</code> puis relancer <code>/stitch</code>.
+      </div>
+    </section>
+
+    <section class="stage">
+      <div class="card">
+        <h2>Vue “point nodal à plat” (yaw)</h2>
+        <div class="circleWrap">
+          <svg id="circle" viewBox="0 0 800 800" role="img" aria-label="Positions yaw">
+            <!-- Filled by JS -->
+          </svg>
+        </div>
+        <div class="preview" id="preview">
+          <div class="previewHead">
+            <div class="previewTitle" id="previewTitle">Aperçu — photos placées</div>
+            <div class="previewHint" id="previewHint">Clique sur un slot pour sélectionner</div>
+          </div>
+          <div class="previewGrid" id="previewGrid"></div>
+        </div>
+        <div class="muted">Les slots sont placés à yaw = offset + k·pas (mod 360). Ticks majeurs tous les 30°.</div>
+      </div>
+
+      <div class="card">
+        <h2>Slots (yaw)</h2>
+        <div id="slots" class="slotsList"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer">Immo360 — outil local (HTML seul). Aucun upload réseau, tout reste sur ta machine.</div>
+
+<script>
+(function(){
+  /** @type {{name:string,file:File,url:string}[]} */
+  let photos = [];
+
+  /** @type {Map<number, string>} slotIndex -> photo name */
+  let assigned = new Map();
+
+  const $ = (id) => document.getElementById(id);
+  const dir = $('dir');
+  const sessionFileEl = $('sessionFile');
+  const applySessionBtn = $('applySession');
+  const thumbs = $('thumbs');
+  const circle = $('circle');
+  const slotsEl = $('slots');
+  const stats = $('stats');
+  const warnings = $('warnings');
+
+  const previewGridEl = $('previewGrid');
+  const previewTitleEl = $('previewTitle');
+  const previewHintEl = $('previewHint');
+
+  /** @type {number|null} */
+  let selectedSlot = null;
+
+  /** @type {any|null} */
+  let importedSession = null;
+
+  const hfovEl = $('hfov');
+  const overlapEl = $('overlap');
+  const stepEl = $('step');
+  const nSlotsEl = $('nSlots');
+  const autoNEl = $('autoN');
+  const offsetEl = $('offset');
+
+  const fitNBtn = $('fitN');
+  const autoAssignBtn = $('autoAssign');
+  const clearAssignBtn = $('clearAssign');
+  const downloadBtn = $('downloadSession');
+
+  const projectEl = $('project');
+  const roomEl = $('room');
+
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+  function rad(deg){ return (deg * Math.PI) / 180; }
+
+  function getMode(){
+    const checked = document.querySelector('input[name="mode"]:checked');
+    return checked ? checked.value : 'overlap';
+  }
+
+  function normalizeYaw(y){
+    let out = y % 360;
+    if(out < 0) out += 360;
+    return out;
+  }
+
+  function recomputeModel(){
+    let mode = getMode();
+    let hfov = Number(hfovEl.value || 50);
+    hfov = clamp(hfov, 1, 179);
+
+    // Option: N est piloté par le nombre de photos importées
+    const autoN = !!(autoNEl && autoNEl.checked);
+    if(autoN){
+      const nFromPhotos = clamp(photos.length || 0, 3, 60);
+      if(nFromPhotos){
+        nSlotsEl.value = String(nFromPhotos);
+        nSlotsEl.disabled = true;
+      } else {
+        nSlotsEl.disabled = false;
+      }
+
+      // Si on pilote par N, on force pas = 360/N et on calcule le recouvrement.
+      const n = clamp(Math.round(Number(nSlotsEl.value || 10)), 3, 60);
+      const step = 360 / n;
+      stepEl.value = String(step.toFixed(2));
+      // Force le mode "pas" côté UI
+      const stepRadio = document.querySelector('input[name="mode"][value="step"]');
+      if(stepRadio) stepRadio.checked = true;
+      mode = 'step';
+    } else {
+      nSlotsEl.disabled = false;
+    }
+
+    if(mode === 'overlap'){
+      let overlap = Number(overlapEl.value || 0);
+      overlap = clamp(overlap, 0, 95);
+      const step = hfov * (1 - overlap/100);
+      stepEl.value = String(Math.max(0.1, step.toFixed(2)));
+    } else {
+      let step = Number(stepEl.value || 1);
+      step = clamp(step, 1, 180);
+      const overlap = 100 * (hfov - step) / hfov;
+      overlapEl.value = String(clamp(overlap, -200, 95).toFixed(0));
+    }
+
+    // Suggest N from step (info)
+    const step = Number(stepEl.value || 1);
+    const idealN = 360 / step;
+    let n = Number(nSlotsEl.value || 10);
+    n = clamp(Math.round(n), 3, 60);
+    nSlotsEl.value = String(n);
+
+    const overlapPct = Number(overlapEl.value || 0);
+    const overlapDeg = hfov - step;
+
+    stats.textContent = `N=${n}, HFOV=${hfov.toFixed(1)}°, pas=${step.toFixed(1)}°, recouvrement=${overlapPct.toFixed(0)}% (≈ ${overlapDeg.toFixed(1)}°). Idéal N≈${idealN.toFixed(2)}.`;
+
+    // Warnings
+    const msgs = [];
+    if(overlapDeg < 0){
+      msgs.push(`Recouvrement négatif : pas (${step.toFixed(1)}°) > HFOV (${hfov.toFixed(1)}°).`);
+    }
+    if(overlapPct < 20){
+      msgs.push(`Recouvrement faible (${overlapPct.toFixed(0)}%). En pratique, cpfind/enblend devient instable et peut donner un stitch "catastrophique".`);
+    }
+    if(n < 8){
+      msgs.push(`N=${n} (<8). Le backend Immo360 requiert au moins 8 images.`);
+    }
+    warnings.innerHTML = msgs.length ? `<div class="warn">${msgs.map(m=>`<div>- ${m}</div>`).join('')}</div>` : '';
+  }
+
+  function computeYawForSlot(slotIndex){
+    const step = Number(stepEl.value || 1);
+    const offset = Number(offsetEl.value || 0);
+    return normalizeYaw(offset + slotIndex * step);
+  }
+
+  function currentSlots(){
+    let n = Number(nSlotsEl.value || 10);
+    n = clamp(Math.round(n), 3, 60);
+    return n;
+  }
+
+  function renderSlotsList(){
+    const n = currentSlots();
+    const step = Number(stepEl.value || 1);
+    slotsEl.innerHTML = '';
+
+    for(let i=0;i<n;i++){
+      const yaw = computeYawForSlot(i);
+      const name = assigned.get(i) || '';
+
+      const row = document.createElement('div');
+      row.className = 'slotRow';
+      row.dataset.slot = String(i);
+      if(selectedSlot === i) row.classList.add('selected');
+
+      row.addEventListener('click', ()=>{
+        selectSlot(i);
+      });
+
+      row.addEventListener('dragover', (e)=>{ e.preventDefault(); row.style.borderColor = '#111827'; });
+      row.addEventListener('dragleave', ()=>{ row.style.borderColor = '#e5e7eb'; });
+      row.addEventListener('drop', (e)=>{
+        e.preventDefault();
+        row.style.borderColor = '#e5e7eb';
+        const photoName = e.dataTransfer.getData('text/plain');
+        if(photoName){
+          assigned.set(i, photoName);
+          renderAll();
+        }
+      });
+
+      const left = document.createElement('div');
+      left.className = 'left';
+
+      const title = document.createElement('div');
+      title.className = 'name';
+      title.textContent = `Slot ${i+1}  — yaw ${yaw.toFixed(1)}°`;
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = name ? name : '(vide)';
+
+      left.appendChild(title);
+      left.appendChild(meta);
+
+      const pill = document.createElement('span');
+      pill.className = 'pill';
+      pill.textContent = `${step.toFixed(1)}°`;
+
+      const btn = document.createElement('button');
+      btn.textContent = '×';
+      btn.title = 'Vider ce slot';
+      btn.disabled = !name;
+      btn.addEventListener('click', (e)=>{ e.stopPropagation(); assigned.delete(i); renderAll(); });
+
+      const right = document.createElement('div');
+      right.className = 'row';
+      right.appendChild(pill);
+      right.appendChild(btn);
+
+      row.appendChild(left);
+      row.appendChild(right);
+      slotsEl.appendChild(row);
+    }
+  }
+
+  function renderCircle(){
+    const n = currentSlots();
+    const cx = 400, cy = 400;
+    const r = 300;
+    const tickR0 = r + 4;
+    const tickR1 = r + 18;
+
+    circle.innerHTML = '';
+
+    // ticks
+    for(let deg=0; deg<360; deg+=5){
+      const isMajor = (deg % 30) === 0;
+      const a = rad(deg - 90);
+      const x0 = cx + Math.cos(a) * tickR0;
+      const y0 = cy + Math.sin(a) * tickR0;
+      const x1 = cx + Math.cos(a) * (isMajor ? tickR1 : (tickR1-8));
+      const y1 = cy + Math.sin(a) * (isMajor ? tickR1 : (tickR1-8));
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', String(x0));
+      line.setAttribute('y1', String(y0));
+      line.setAttribute('x2', String(x1));
+      line.setAttribute('y2', String(y1));
+      line.setAttribute('class', isMajor ? 'tickMajor' : 'tick');
+      circle.appendChild(line);
+
+      if(isMajor){
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        const xl = cx + Math.cos(a) * (tickR1 + 18);
+        const yl = cy + Math.sin(a) * (tickR1 + 18);
+        label.setAttribute('x', String(xl));
+        label.setAttribute('y', String(yl));
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('dominant-baseline', 'middle');
+        label.setAttribute('class', 'small');
+        label.textContent = String(deg);
+        circle.appendChild(label);
+      }
+    }
+
+    // center
+    const center = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    center.setAttribute('cx', String(cx));
+    center.setAttribute('cy', String(cy));
+    center.setAttribute('r', '6');
+    center.setAttribute('class', 'center');
+    circle.appendChild(center);
+
+    // slots
+    for(let i=0;i<n;i++){
+      const yaw = computeYawForSlot(i);
+      const a = rad(yaw - 90);
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r;
+
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('data-slot', String(i));
+
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', String(x));
+      c.setAttribute('cy', String(y));
+      c.setAttribute('r', '16');
+      c.setAttribute('class', 'slot');
+      if(selectedSlot === i) c.classList.add('selected');
+      g.appendChild(c);
+
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', String(x));
+      t.setAttribute('y', String(y));
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('dominant-baseline', 'middle');
+      t.setAttribute('class', 'label');
+      t.textContent = String(i+1);
+      g.appendChild(t);
+
+      const assignedName = assigned.get(i);
+      if(assignedName){
+        const t2 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        t2.setAttribute('x', String(x));
+        t2.setAttribute('y', String(y + 26));
+        t2.setAttribute('text-anchor', 'middle');
+        t2.setAttribute('dominant-baseline', 'hanging');
+        t2.setAttribute('class', 'assignedText');
+        t2.textContent = assignedName.length > 18 ? (assignedName.slice(0, 16) + '…') : assignedName;
+        g.appendChild(t2);
+      }
+
+      // Drag/drop target
+      g.addEventListener('dragover', (e)=>{ e.preventDefault(); c.classList.add('drop'); });
+      g.addEventListener('dragleave', ()=>{ c.classList.remove('drop'); });
+      g.addEventListener('drop', (e)=>{
+        e.preventDefault();
+        c.classList.remove('drop');
+        const photoName = e.dataTransfer.getData('text/plain');
+        if(photoName){
+          assigned.set(i, photoName);
+          selectedSlot = i;
+          renderAll();
+        }
+      });
+
+      // click to preview
+      g.addEventListener('click', ()=>{
+        selectSlot(i);
+      });
+
+      circle.appendChild(g);
+    }
+  }
+
+  function renderThumbs(){
+    thumbs.innerHTML = '';
+
+    photos.forEach((p, idx)=>{
+      const d = document.createElement('div');
+      d.className = 'thumb';
+      d.draggable = true;
+      d.dataset.index = String(idx);
+      d.dataset.name = p.name;
+
+      d.addEventListener('dragstart', (e)=>{
+        d.classList.add('dragging');
+        e.dataTransfer.setData('text/plain', p.name);
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      d.addEventListener('dragend', ()=> d.classList.remove('dragging'));
+
+      // Reorder list via drag/drop
+      d.addEventListener('dragover', (e)=>{ e.preventDefault(); });
+      d.addEventListener('drop', (e)=>{
+        e.preventDefault();
+        const draggedName = e.dataTransfer.getData('text/plain');
+        if(!draggedName) return;
+        const from = photos.findIndex(x=>x.name===draggedName);
+        const to = idx;
+        if(from < 0 || to < 0 || from === to) return;
+        const item = photos.splice(from, 1)[0];
+        photos.splice(to, 0, item);
+        renderAll();
+      });
+
+      const img = document.createElement('img');
+      img.src = p.url;
+      img.alt = p.name;
+
+      const cap = document.createElement('div');
+      cap.className = 'cap';
+      cap.textContent = p.name;
+
+      d.appendChild(img);
+      d.appendChild(cap);
+      thumbs.appendChild(d);
+    });
+  }
+
+  function renderAll(){
+    recomputeModel();
+    renderThumbs();
+    renderSlotsList();
+    renderCircle();
+    renderPreviewGrid();
+  }
+
+  function tryReorderPhotosBySession(session){
+    if(!session || !Array.isArray(session.photos) || photos.length === 0) return;
+    const orderNames = session.photos
+      .map(p => p && p.file ? String(p.file) : '')
+      .filter(Boolean)
+      .map(f => f.split(/[\\/]/).pop());
+
+    if(orderNames.length === 0) return;
+
+    const byName = new Map(photos.map(p => [p.name, p]));
+    const ordered = [];
+    for(const name of orderNames){
+      const p = byName.get(name);
+      if(p){
+        ordered.push(p);
+        byName.delete(name);
+      }
+    }
+    const rest = Array.from(byName.values());
+    photos = [...ordered, ...rest];
+  }
+
+  function unwrapYawSequence(yaws){
+    if(yaws.length === 0) return [];
+    const out = [Number(yaws[0])];
+    for(let i=1;i<yaws.length;i++){
+      let y = Number(yaws[i]);
+      let prev = out[i-1];
+      while(y - prev > 180) y -= 360;
+      while(y - prev < -180) y += 360;
+      out.push(y);
+    }
+    return out;
+  }
+
+  function applySession(session){
+    if(!session || !Array.isArray(session.photos)){
+      alert('session.json invalide : champ photos manquant.');
+      return;
+    }
+
+    importedSession = session;
+
+    // Applique HFOV
+    if(typeof session.fov_h === 'number' && isFinite(session.fov_h)){
+      hfovEl.value = String(clamp(session.fov_h, 1, 179));
+    }
+
+    // On garde le contrôle manuel de N (plus fiable qu'un autoN basé sur un dossier qui pourrait contenir plus de photos)
+    if(autoNEl) autoNEl.checked = false;
+
+    const items = session.photos
+      .map(p => ({
+        file: p && p.file ? String(p.file).split(/[\\/]/).pop() : '',
+        yaw: (p && typeof p.yaw === 'number') ? p.yaw : Number(p && p.yaw)
+      }))
+      .filter(p => p.file);
+
+    const n = clamp(items.length, 3, 60);
+    nSlotsEl.value = String(n);
+
+    // Déduit offset + pas si la séquence de yaw est régulière, sinon fallback 360/N.
+    const rawYaws = items.map(p => Number(p.yaw));
+    const okYaws = rawYaws.every(v => isFinite(v));
+    let offset = 0;
+    let step = 360 / n;
+    if(okYaws && rawYaws.length >= 2){
+      const unwrapped = unwrapYawSequence(rawYaws);
+      const diffs = [];
+      for(let i=1;i<unwrapped.length;i++) diffs.push(unwrapped[i] - unwrapped[i-1]);
+      const mean = diffs.reduce((a,b)=>a+b,0) / diffs.length;
+      const variance = diffs.reduce((a,b)=>a + Math.pow(b-mean,2), 0) / diffs.length;
+      const stdev = Math.sqrt(variance);
+
+      // Si les yaw sont quasi réguliers, on prend le pas moyen
+      if(isFinite(mean) && mean > 0.1 && mean <= 180 && stdev <= Math.max(2.5, mean * 0.12)){
+        step = mean;
+      }
+      offset = normalizeYaw(rawYaws[0]);
+    }
+
+    offsetEl.value = String(offset.toFixed(2));
+
+    // Force le mode "pas" (car on pilote la géométrie par pas + offset)
+    const stepRadio = document.querySelector('input[name="mode"][value="step"]');
+    if(stepRadio) stepRadio.checked = true;
+    stepEl.value = String(step.toFixed(2));
+
+    // Affectation des slots : d'abord via yaw -> slot si possible, sinon séquentiel.
+    const newAssigned = new Map();
+    const usedSlots = new Set();
+    let collisions = 0;
+    for(let i=0;i<items.length;i++){
+      const it = items[i];
+      let slot = i;
+      if(okYaws && isFinite(it.yaw) && step > 0){
+        slot = Math.round((normalizeYaw(it.yaw) - offset) / step);
+        slot = ((slot % n) + n) % n;
+      }
+      if(usedSlots.has(slot)){
+        collisions++;
+        // fallback séquentiel sur le prochain slot libre
+        let s = 0;
+        while(s < n && usedSlots.has(s)) s++;
+        if(s < n) slot = s;
+      }
+      usedSlots.add(slot);
+      newAssigned.set(slot, it.file);
+    }
+    assigned = newAssigned;
+
+    // Réordonne la liste de miniatures si le dossier est déjà importé
+    tryReorderPhotosBySession(session);
+
+    // Avertissement léger si collisions (yaw non représentable en pas uniforme)
+    if(collisions > 0){
+      warnings.innerHTML = `<div class="warn"><div>- Import session.json : ${collisions} collision(s) lors du placement par yaw. J'ai placé certaines photos en séquentiel.</div></div>`;
+    }
+
+    selectedSlot = null;
+    renderAll();
+  }
+
+  function findPhotoUrlByName(name){
+    const p = photos.find(x => x.name === name);
+    return p ? p.url : '';
+  }
+
+  function renderPreviewGrid(){
+    if(!previewGridEl || !previewTitleEl) return;
+
+    const n = currentSlots();
+    /** @type {{slot:number,name:string,yaw:number,url:string}[]} */
+    const items = [];
+    for(let i=0;i<n;i++){
+      const name = assigned.get(i);
+      if(!name) continue;
+      const yaw = computeYawForSlot(i);
+      const url = findPhotoUrlByName(name);
+      items.push({slot:i, name, yaw, url});
+    }
+
+    previewTitleEl.textContent = `Aperçu — ${items.length} photo(s) placée(s)`;
+    if(previewHintEl){
+      previewHintEl.textContent = selectedSlot == null ? 'Clique sur un slot pour sélectionner' : `Slot ${selectedSlot+1} sélectionné`;
+    }
+
+    previewGridEl.innerHTML = '';
+    if(items.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'muted';
+      empty.textContent = 'Aucune photo placée pour le moment (glisse une photo sur un slot).';
+      previewGridEl.appendChild(empty);
+      return;
+    }
+
+    for(const it of items){
+      const wrap = document.createElement('div');
+      wrap.className = 'pItem';
+      if(selectedSlot === it.slot) wrap.classList.add('selected');
+      wrap.dataset.slot = String(it.slot);
+
+      wrap.addEventListener('click', ()=> selectSlot(it.slot));
+
+      const img = document.createElement('img');
+      if(it.url) img.src = it.url;
+      img.alt = it.name;
+
+      const cap = document.createElement('div');
+      cap.className = 'cap';
+      cap.textContent = it.name;
+
+      const sub = document.createElement('div');
+      sub.className = 'sub';
+      sub.textContent = `Slot ${it.slot+1} • yaw ${it.yaw.toFixed(1)}°`;
+
+      wrap.appendChild(img);
+      wrap.appendChild(cap);
+      wrap.appendChild(sub);
+      previewGridEl.appendChild(wrap);
+    }
+  }
+
+  function selectSlot(slotIndex){
+    selectedSlot = slotIndex;
+    renderSlotsList();
+    renderCircle();
+    renderPreviewGrid();
+  }
+
+  function autoAssignSequential(){
+    const n = currentSlots();
+    assigned = new Map();
+    for(let i=0;i<n;i++){
+      if(i < photos.length){
+        assigned.set(i, photos[i].name);
+      }
+    }
+    renderAll();
+  }
+
+  function clearAssign(){
+    assigned = new Map();
+    renderAll();
+  }
+
+  function fitNFromStep(){
+    const step = Number(stepEl.value || 1);
+    const ideal = 360/step;
+    const n = clamp(Math.round(ideal), 3, 60);
+    nSlotsEl.value = String(n);
+    renderAll();
+  }
+
+  function buildSession(){
+    const hfov = Number(hfovEl.value || 50);
+    const n = currentSlots();
+
+    /** @type {{file:string,yaw:number}[]} */
+    const outPhotos = [];
+
+    for(let i=0;i<n;i++){
+      const file = assigned.get(i);
+      if(!file) continue;
+      outPhotos.push({ file, yaw: Number(computeYawForSlot(i).toFixed(6)) });
+    }
+
+    // If nothing assigned, fallback to list order as sequential assignment
+    if(outPhotos.length === 0){
+      const step = 360 / Math.max(1, Math.min(n, photos.length || 1));
+      const offset = Number(offsetEl.value || 0);
+      for(let i=0;i<Math.min(n, photos.length);i++){
+        const yaw = normalizeYaw(offset + i*step);
+        outPhotos.push({ file: photos[i].name, yaw: Number(yaw.toFixed(6)) });
+      }
+    }
+
+    return {
+      fov_h: Number(hfov.toFixed(3)),
+      normalize_srgb: true,
+      preprocess: false,
+      profile: "manual_reordered",
+      n_selected: outPhotos.length,
+      photos: outPhotos,
+    };
+  }
+
+  function downloadSession(){
+    const session = buildSession();
+    const text = JSON.stringify(session, null, 2);
+    const blob = new Blob([text], {type: 'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'session.json';
+    document.body.appendChild(a);
+    a.click();
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }
+
+  // Import
+  dir.addEventListener('change', ()=>{
+    // Clean old URLs
+    photos.forEach(p=> URL.revokeObjectURL(p.url));
+    photos = [];
+    assigned = new Map();
+
+    const files = Array.from(dir.files || []).filter(f=>/\.(jpe?g|png|webp)$/i.test(f.name));
+    files.sort((a,b)=>a.name.localeCompare(b.name));
+
+    photos = files.map(f=>({name: f.name, file: f, url: URL.createObjectURL(f)}));
+
+    // Si on a importé un session.json avant, on réordonne/refresh pour matcher.
+    if(importedSession){
+      tryReorderPhotosBySession(importedSession);
+    }
+    renderAll();
+  });
+
+  // Import session.json
+  if(sessionFileEl && applySessionBtn){
+    sessionFileEl.addEventListener('change', async ()=>{
+      applySessionBtn.disabled = !sessionFileEl.files || sessionFileEl.files.length === 0;
+    });
+
+    applySessionBtn.addEventListener('click', async ()=>{
+      const f = sessionFileEl.files && sessionFileEl.files[0];
+      if(!f) return;
+      try{
+        const text = await f.text();
+        const session = JSON.parse(text);
+        applySession(session);
+      } catch(e){
+        console.error(e);
+        alert('Impossible de lire/parsér le JSON.');
+      }
+    });
+  }
+
+  // Controls
+  [hfovEl, overlapEl, stepEl, nSlotsEl, offsetEl, autoNEl].forEach(el=> el && el.addEventListener('input', renderAll));
+  document.querySelectorAll('input[name="mode"]').forEach(el=> el.addEventListener('change', renderAll));
+
+  fitNBtn.addEventListener('click', fitNFromStep);
+  autoAssignBtn.addEventListener('click', autoAssignSequential);
+  clearAssignBtn.addEventListener('click', clearAssign);
+  downloadBtn.addEventListener('click', downloadSession);
+
+  // Initial render
+  renderAll();
+})();
+</script>
+</body>
+</html>

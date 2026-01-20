@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Villa dans le Sud — illustration">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.45" stop-color="#dff3ff"/>
+      <stop offset="1" stop-color="#bfefff"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#005BFF" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="pool" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#005BFF" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0.60"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f172a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0f172a" stop-opacity="0.22"/>
+    </linearGradient>
+  </defs>
+
+  <!-- sky -->
+  <rect width="1600" height="900" fill="url(#sky)"/>
+
+  <!-- distant haze / sea -->
+  <path d="M0,460 C320,430 520,470 760,450 C1010,430 1240,470 1600,440 L1600,610 L0,610 Z" fill="url(#sea)"/>
+
+  <!-- hills -->
+  <path d="M0,520 C180,470 360,540 540,505 C690,475 820,520 980,495 C1140,470 1290,530 1600,490 L1600,640 L0,640 Z" fill="#0f172a" opacity="0.06"/>
+  <path d="M0,560 C220,520 390,590 560,560 C760,525 880,600 1060,565 C1220,540 1390,585 1600,550 L1600,700 L0,700 Z" fill="#0f172a" opacity="0.08"/>
+
+  <!-- terrace -->
+  <rect x="0" y="660" width="1600" height="240" fill="#ffffff" opacity="0.70"/>
+  <rect x="0" y="660" width="1600" height="240" fill="url(#shade)"/>
+
+  <!-- pool -->
+  <path d="M220,735 C420,690 700,680 980,705 C1140,720 1290,770 1410,810 C1100,860 520,875 240,820 C200,780 190,760 220,735 Z" fill="url(#pool)"/>
+  <path d="M270,765 C470,730 700,725 960,745 C1110,760 1230,800 1310,830 C1040,865 520,870 310,840 C275,815 265,795 270,765 Z" fill="#ffffff" opacity="0.18"/>
+
+  <!-- villa body -->
+  <g transform="translate(520 390)">
+    <!-- shadow -->
+    <path d="M30,280 C220,260 460,260 620,285 C600,340 520,390 360,410 C180,430 60,380 30,280 Z" fill="#0f172a" opacity="0.08"/>
+
+    <!-- main block -->
+    <rect x="90" y="120" width="720" height="300" rx="26" fill="#ffffff" opacity="0.94"/>
+    <rect x="90" y="120" width="720" height="300" rx="26" fill="#005BFF" opacity="0.04"/>
+
+    <!-- roof -->
+    <path d="M90,140 L450,0 L810,140 Z" fill="#0f172a" opacity="0.10"/>
+    <path d="M120,140 L450,22 L780,140 Z" fill="#ffffff" opacity="0.70"/>
+
+    <!-- windows -->
+    <g fill="#0f172a" opacity="0.10">
+      <rect x="150" y="190" width="120" height="90" rx="14"/>
+      <rect x="310" y="190" width="120" height="90" rx="14"/>
+      <rect x="470" y="190" width="120" height="90" rx="14"/>
+      <rect x="630" y="190" width="120" height="90" rx="14"/>
+    </g>
+
+    <!-- doors -->
+    <g>
+      <rect x="380" y="290" width="140" height="130" rx="18" fill="#0f172a" opacity="0.10"/>
+      <rect x="395" y="305" width="110" height="100" rx="14" fill="#22D3EE" opacity="0.18"/>
+      <rect x="410" y="320" width="80" height="70" rx="12" fill="#ffffff" opacity="0.35"/>
+    </g>
+
+    <!-- cyan accent line -->
+    <rect x="90" y="120" width="720" height="8" rx="4" fill="#22D3EE" opacity="0.55"/>
+  </g>
+
+  <!-- foreground minimal plants -->
+  <g opacity="0.18" fill="#0f172a">
+    <path d="M170,705 C145,745 160,785 210,825 C220,790 210,750 170,705 Z"/>
+    <path d="M1450,735 C1420,770 1430,810 1485,845 C1495,808 1485,772 1450,735 Z"/>
+  </g>
+
+  <!-- subtle frame line -->
+  <rect x="18" y="18" width="1564" height="864" rx="32" fill="none" stroke="#005BFF" stroke-opacity="0.12" stroke-width="2"/>
+</svg>
