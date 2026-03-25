@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <title>Immo360 — Capture</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SCREEN 1 : SETUP                           -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="screen-setup" class="screen active">
+    <header>
+      <div>
+        <h1>Immo360</h1>
+        <p class="subtitle">Configuration capture</p>
+      </div>
+    </header>
+
+    <main>
+      <!-- Profile -->
+      <section class="card">
+        <h2>Profil</h2>
+        <div class="profile-grid">
+          <button class="profile-btn active" data-profile="PRO">
+            <span class="profile-name">PRO</span>
+            <span class="profile-desc">Immobilier · 12 photos</span>
+          </button>
+          <button class="profile-btn" data-profile="SAFE">
+            <span class="profile-name">SAFE</span>
+            <span class="profile-desc">Ultra robuste · 14 photos</span>
+          </button>
+          <button class="profile-btn" data-profile="FAST">
+            <span class="profile-name">FAST</span>
+            <span class="profile-desc">Rapide · 12 photos</span>
+          </button>
+          <button class="profile-btn" data-profile="CUSTOM">
+            <span class="profile-name">PERSO</span>
+            <span class="profile-desc">Paramètres manuels</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Computed result -->
+      <section class="card">
+        <h2>Résultat calculé</h2>
+        <div class="computed-grid">
+          <div class="computed-item">
+            <span class="computed-val" id="c-n-photos">12</span>
+            <span class="computed-label">photos</span>
+          </div>
+          <div class="computed-item">
+            <span class="computed-val" id="c-step">30.0°</span>
+            <span class="computed-label">pas angulaire</span>
+          </div>
+          <div class="computed-item">
+            <span class="computed-val" id="c-overlap">55%</span>
+            <span class="computed-label">recouvrement</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Parameters (editable in CUSTOM mode) -->
+      <section class="card">
+        <h2>Paramètres</h2>
+        <div class="param-row">
+          <label>FOV horizontal (°)</label>
+          <input type="number" id="param-fov" min="45" max="100" value="70" />
+        </div>
+        <div class="param-row">
+          <label>Recouvrement</label>
+          <div class="range-row">
+            <input type="range" id="param-overlap" min="0.40" max="0.70" step="0.01" value="0.55" />
+            <span id="param-overlap-val">55%</span>
+          </div>
+        </div>
+        <div class="param-row">
+          <label>Stabilisation (ms)</label>
+          <input type="number" id="param-settle" min="200" max="2000" step="50" value="600" />
+        </div>
+        <div class="param-row">
+          <label>Direction</label>
+          <select id="param-direction">
+            <option value="CW">Horaire (CW)</option>
+            <option value="CCW">Anti-horaire (CCW)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Project info -->
+      <section class="card">
+        <h2>Projet</h2>
+        <div class="param-row">
+          <label>Nom du projet</label>
+          <input type="text" id="param-project" placeholder="mon_appartement" />
+        </div>
+        <div class="param-row">
+          <label>Pièce</label>
+          <input type="text" id="param-room" placeholder="salon" />
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <button class="btn-primary" id="btn-go-connect">Suivant : Connexion →</button>
+    </footer>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SCREEN 2 : CONNECT                         -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="screen-connect" class="screen">
+    <header>
+      <button class="btn-back" id="btn-back-setup">←</button>
+      <div>
+        <h1>Connexion</h1>
+        <p class="subtitle">Tête motorisée ESP32</p>
+      </div>
+    </header>
+
+    <main>
+      <!-- BT status -->
+      <section class="card">
+        <div class="bt-status">
+          <div class="bt-icon" id="bt-icon">⬤</div>
+          <p class="bt-label" id="bt-label">Non connecté</p>
+        </div>
+        <button class="btn-primary" id="btn-bt-connect">Rechercher ESP32 (BLE)</button>
+        <div id="bt-log" class="log-box"></div>
+      </section>
+
+      <!-- Test controls (shown after connect) -->
+      <section class="card" id="bt-ping-section" style="display:none">
+        <h2>Test liaison</h2>
+        <div class="btn-row">
+          <button class="btn-secondary" id="btn-bt-ping">PING</button>
+          <button class="btn-secondary" id="btn-bt-home">HOME</button>
+          <button class="btn-secondary" id="btn-bt-info">INFO</button>
+        </div>
+        <p class="small-note">Vérifiez que la tête répond correctement avant de démarrer.</p>
+      </section>
+
+      <!-- Manual fallback -->
+      <section class="card">
+        <h2>Sans Bluetooth</h2>
+        <p class="small-note">Pas de tête motorisée ? Continuez en mode manuel — vous pivoterez la caméra manuellement à chaque angle indiqué.</p>
+        <button class="btn-outline" id="btn-manual-mode">Mode manuel (sans tête)</button>
+      </section>
+
+      <!-- Summary -->
+      <section class="card" id="connect-summary">
+        <h2>Résumé session</h2>
+        <div class="summary-grid">
+          <div><span class="s-label">Profil</span><span class="s-val" id="sum-profile">PRO</span></div>
+          <div><span class="s-label">Photos</span><span class="s-val" id="sum-photos">12</span></div>
+          <div><span class="s-label">Pas</span><span class="s-val" id="sum-step">30.0°</span></div>
+          <div><span class="s-label">Settle</span><span class="s-val" id="sum-settle">600ms</span></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <button class="btn-primary" id="btn-go-capture" disabled>Démarrer la capture →</button>
+    </footer>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SCREEN 3 : CAPTURE                         -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="screen-capture" class="screen">
+
+    <!-- Top bar -->
+    <div class="capture-topbar">
+      <button class="btn-back-dark" id="btn-back-connect">✕</button>
+      <div class="capture-progress-info">
+        <span id="step-counter">Photo 1 / 12</span>
+      </div>
+      <div id="angle-display" class="angle-display">0.0°</div>
+    </div>
+
+    <!-- Camera viewfinder -->
+    <div class="viewfinder-container">
+      <video id="camera-preview" autoplay playsinline muted></video>
+      <canvas id="camera-canvas" style="display:none"></canvas>
+
+      <!-- Overlays -->
+      <div class="overlay-progress">
+        <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+      </div>
+      <div class="overlay-grid">
+        <div class="grid-line-v"></div>
+        <div class="grid-line-h"></div>
+        <!-- Center cross -->
+        <div class="center-cross">+</div>
+      </div>
+      <div class="overlay-horizon">
+        <div class="horizon-line" id="horizon-line"></div>
+      </div>
+    </div>
+
+    <!-- Controls panel -->
+    <div class="capture-controls">
+
+      <!-- Status chips -->
+      <div class="status-row">
+        <div class="status-chip" id="chip-bt">BT: --</div>
+        <div class="status-chip" id="chip-settle">Prêt</div>
+        <div class="status-chip" id="chip-ae">AE: --</div>
+        <div class="status-chip" id="chip-level">Niv: --</div>
+      </div>
+
+      <!-- Level bar -->
+      <div class="level-row">
+        <div class="level-bar">
+          <div class="level-dot" id="level-dot"></div>
+        </div>
+        <span class="level-label" id="level-label">--°</span>
+      </div>
+
+      <!-- Lock buttons -->
+      <div class="lock-row">
+        <button class="lock-btn" id="btn-ae-lock">AE Lock</button>
+        <button class="lock-btn" id="btn-wb-lock">WB Lock</button>
+        <button class="lock-btn" id="btn-focus-lock">Focus</button>
+        <button class="lock-btn toggle-btn" id="btn-hdr">HDR: OFF</button>
+      </div>
+
+      <!-- Main capture button + instruction -->
+      <div class="capture-row">
+        <div class="capture-side">
+          <p class="capture-instruction" id="capture-instruction">Initialisation...</p>
+        </div>
+        <button class="btn-capture" id="btn-capture" disabled>
+          <span class="capture-ring"></span>
+        </button>
+        <div class="capture-side">
+          <p class="next-angle-label">Prochain angle</p>
+          <p class="next-angle-val" id="next-angle">--°</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SCREEN 4 : EXPORT                          -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="screen-export" class="screen">
+    <header>
+      <div>
+        <h1>Capture terminée</h1>
+        <p class="subtitle" id="export-subtitle">session prête</p>
+      </div>
+    </header>
+
+    <main>
+      <!-- Success -->
+      <section class="card card-center">
+        <div class="success-icon">✓</div>
+        <p id="export-summary" class="export-summary-text">12 photos capturées</p>
+      </section>
+
+      <!-- session.json -->
+      <section class="card">
+        <h2>session.json</h2>
+        <pre id="session-preview" class="json-preview"></pre>
+        <button class="btn-primary" id="btn-download-session">Télécharger session.json</button>
+      </section>
+
+      <!-- Photos gallery -->
+      <section class="card">
+        <h2>Photos capturées</h2>
+        <div id="photo-gallery" class="photo-gallery"></div>
+        <button class="btn-secondary" id="btn-download-photos">Télécharger photos + session (ZIP)</button>
+      </section>
+
+      <!-- Actions -->
+      <section class="card">
+        <button class="btn-outline" id="btn-new-capture">Nouvelle capture</button>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
