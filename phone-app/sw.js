@@ -1,8 +1,8 @@
 // ════════════════════════════════════════════════
-//  Immo360 — Service Worker (PWA offline cache)
+//  Immocore Center — Service Worker (PWA offline cache)
 // ════════════════════════════════════════════════
 
-const CACHE_NAME = 'immo360-v1';
+const CACHE_NAME = 'immocore-v1';
 const ASSETS = [
   './index.html',
   './style.css',

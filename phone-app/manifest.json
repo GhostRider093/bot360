@@ -1,6 +1,6 @@
 {
-  "name": "Immo360 Capture",
-  "short_name": "Immo360",
+  "name": "Immocore Center",
+  "short_name": "Immocore",
   "description": "Application de capture panorama 360° avec tête motorisée ESP32",
   "start_url": "./index.html",
   "display": "standalone",

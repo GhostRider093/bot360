@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════
-//  Immo360 — Phone App  (app.js)
+//  Immocore Center — Phone App  (app.js)
 //  PWA pour capture panorama 360° avec tête motorisée ESP32
 //
 //  Protocole BLE : Nordic UART Service (NUS)
@@ -18,7 +18,7 @@ const PROFILES = {
   FAST: { fov_h: 70, overlap: 0.50, settle_ms: 300 },
 };
 
-// Contraintes angulaires spec Immo360 v1
+// Contraintes angulaires spec Immocore v1
 const STEP_MIN_DEG = 12;
 const STEP_MAX_DEG = 35;
 
@@ -318,7 +318,7 @@ async function startCamera() {
     }
     return true;
   } catch (err) {
-    console.warn('[Immo360] Camera unavailable:', err.message);
+    console.warn('[Immocore] Camera unavailable:', err.message);
     return false;
   }
 }
@@ -535,7 +535,7 @@ async function doCapture() {
   try {
     dataUrl = await captureFrame();
   } catch (err) {
-    console.warn('[Immo360] Frame capture failed:', err);
+    console.warn('[Immocore] Frame capture failed:', err);
   }
 
   const filename = `img_${String(i).padStart(3, '0')}.jpg`;
